@@ -21,11 +21,9 @@
           <button @click="mudarView('mapa')" :aria-pressed="exp.view.value === 'mapa'"
             class="view-btn md:hidden" :class="{ 'view-btn-active': exp.view.value === 'mapa' }">Mapa</button>
         </div>
-        <div class="flex items-center gap-1" role="group" aria-label="Modo de exploração">
-          <button @click="mudarModo('oportunidades')" :aria-pressed="exp.modo.value === 'oportunidades'"
-            class="view-btn" :class="{ 'view-btn-active': exp.modo.value === 'oportunidades' }">Oportunidades</button>
-          <button @click="mudarModo('descontos')" :aria-pressed="exp.modo.value === 'descontos'"
-            class="view-btn" :class="{ 'view-btn-active': exp.modo.value === 'descontos' }">Descontos</button>
+        <div class="flex items-center gap-1 flex-wrap" role="group" aria-label="Modo de exploração">
+          <button v-for="m in MAP_MODES" :key="m" @click="mudarModo(m)" :aria-pressed="exp.modo.value === m"
+            class="view-btn" :class="{ 'view-btn-active': exp.modo.value === m }">{{ MODE_META[m].title }}</button>
         </div>
       </div>
       <p v-if="coletaLabel" class="text-[11px] text-gray-400 mt-1">{{ coletaLabel }}</p>
@@ -103,6 +101,101 @@
           <span class="text-gray-400 ml-auto">{{ contagens.filtrados }} filtrados · {{ contagens.posicionados }} no mapa · {{ contagens.semPosicao }} sem posição</span>
         </div>
         <p class="text-[11px] text-gray-400 mt-1">{{ legendMeta.legend }} {{ legendMeta.methodology }}</p>
+
+        <!-- Seleção espacial (Etapa 0d) -->
+        <div class="flex items-center gap-2 flex-wrap mt-2 text-xs border-t border-gray-100 pt-2">
+          <span class="font-semibold text-gray-500">Área:</span>
+          <template v-if="drawMode === 'off'">
+            <button @click="startDraw" class="link-btn">Desenhar polígono</button>
+            <button @click="drawMode = 'radius'" class="link-btn">Raio</button>
+            <button @click="showRegions = !showRegions" class="link-btn" :aria-expanded="showRegions">Regiões ({{ exp.regions.value.length }}/{{ MAX_REGIONS }})</button>
+            <button @click="showSaved = !showSaved; refreshSaved()" class="link-btn" :aria-expanded="showSaved">Pesquisas salvas</button>
+          </template>
+          <template v-else-if="drawMode === 'polygon'">
+            <span class="text-gray-600">Toque no mapa ({{ draftVertices.length }}/{{ MAX_VERTICES }} vértices).</span>
+            <button @click="finishDraw" class="link-btn font-bold">Concluir</button>
+            <button @click="cancelDraw" class="link-btn">Cancelar</button>
+          </template>
+          <template v-else-if="drawMode === 'radius'">
+            <span class="text-gray-600">{{ radiusCenter ? `Centro marcado` : 'Toque no mapa para marcar o centro' }}</span>
+            <label class="inline-flex items-center gap-1 text-gray-600">Distância (km)
+              <input v-model.number="radiusKm" type="number" min="0.1" max="500" step="0.5" class="text-xs border border-gray-200 rounded px-2 py-1 w-20" />
+            </label>
+            <button @click="applyRadius" class="link-btn font-bold">Aplicar raio</button>
+            <button @click="cancelDraw" class="link-btn">Cancelar</button>
+          </template>
+          <template v-else>
+            <span class="text-gray-600">Arraste os vértices e conclua.</span>
+            <button @click="finishEdit" class="link-btn font-bold">Concluir edição</button>
+            <button @click="cancelDraw" class="link-btn">Descartar</button>
+          </template>
+        </div>
+
+        <div v-if="showRegions" class="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs">
+          <h3 class="font-bold text-gray-900 mb-2">Regiões da pesquisa (união, sem duplicatas)</h3>
+          <p v-if="!exp.regions.value.length" class="text-gray-500">Nenhuma região: valem filtros + viewport. Posições aproximadas; bairro/cidade por nome do catálogo, sem limite oficial.</p>
+          <ul v-else class="space-y-1 mb-2">
+            <li v-for="r in exp.regions.value" :key="r.id" class="flex items-center gap-2 bg-white border border-gray-200 rounded px-2 py-1">
+              <span class="flex-1">{{ regionLabel(r) }}</span>
+              <button v-if="r.kind === 'polygon'" @click="startEdit(r)" class="link-btn">Editar</button>
+              <button @click="exp.removeRegion(r.id)" class="link-btn" :aria-label="`Remover ${regionLabel(r)}`">Remover</button>
+            </li>
+          </ul>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button v-if="exp.filtros.cidade" @click="addCityRegion" class="link-btn">+ Cidade atual ({{ exp.filtros.cidade }})</button>
+            <label class="inline-flex items-center gap-1 text-gray-600">Bairro
+              <input v-model="bairroInput" placeholder="Nome do bairro" class="text-xs border border-gray-200 rounded px-2 py-1 w-32" />
+            </label>
+            <button @click="addBairroRegion" class="link-btn">+ Bairro</button>
+            <button v-if="exp.regions.value.length" @click="exp.clearRegions()" class="link-btn">Limpar regiões</button>
+          </div>
+        </div>
+
+        <div v-if="showSaved" class="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs">
+          <h3 class="font-bold text-gray-900 mb-2">Pesquisas salvas neste navegador</h3>
+          <div class="flex items-center gap-2 mb-2">
+            <input v-model="saveName" placeholder="Nome da pesquisa atual" maxlength="80" class="text-xs border border-gray-200 rounded px-2 py-1 flex-1" />
+            <button @click="saveCurrent" class="link-btn font-bold">Salvar</button>
+          </div>
+          <p v-if="!savedList.length" class="text-gray-500">Nenhuma pesquisa salva. Salvar é explícito e local — não envia notificações.</p>
+          <ul v-else class="space-y-1">
+            <li v-for="s in savedList" :key="s.id" class="flex items-center gap-2 bg-white border border-gray-200 rounded px-2 py-1 flex-wrap">
+              <template v-if="editingNameId === s.id">
+                <input v-model="editingNameValue" maxlength="80" class="text-xs border border-gray-200 rounded px-2 py-1 flex-1" />
+                <button @click="confirmRename(s)" class="link-btn">OK</button>
+              </template>
+              <template v-else>
+                <span class="flex-1"><strong>{{ s.nome }}</strong> <span class="text-gray-400">· {{ s.uf }} · {{ s.regions.length }} regiões · {{ new Date(s.savedAt).toLocaleDateString('pt-BR') }}</span></span>
+                <button @click="applySavedSearch(s)" class="link-btn font-bold">Abrir</button>
+                <button @click="startRename(s)" class="link-btn">Renomear</button>
+                <button @click="exportSavedSearch(s)" class="link-btn">Exportar</button>
+                <button @click="deleteSaved(s)" class="link-btn">Excluir</button>
+              </template>
+            </li>
+          </ul>
+        </div>
+
+        <div v-if="(exp.modo.value as MapMode) === 'preco-m2'" class="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs">
+          <h3 class="font-bold text-gray-900 mb-1">Medianas de R$/m² por cidade+tipo (mín. 5 válidos)</h3>
+          <p v-if="!medians.valid.length" class="text-gray-500">Dados insuficientes para medianas neste recorte — sem valor sintético.</p>
+          <ul v-else class="grid sm:grid-cols-2 gap-x-4 gap-y-1">
+            <li v-for="m in medians.valid.slice(0, 8)" :key="m.cidade + m.base" class="flex justify-between gap-2">
+              <span>{{ m.cidade }} <span class="text-gray-400">({{ m.base === 'privativa' ? 'privativa' : 'terreno' }}, n={{ m.amostra }})</span></span>
+              <strong>R$ {{ m.mediana.toLocaleString('pt-BR') }}/m²</strong>
+            </li>
+          </ul>
+          <p v-if="medians.insufficient.length" class="text-gray-400 mt-1">{{ medians.insufficient.length }} grupo(s) sem amostra mínima.</p>
+        </div>
+
+        <div v-if="(exp.modo.value as MapMode) === 'concentracao'" class="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs">
+          <h3 class="font-bold text-gray-900 mb-1">Oferta observada por cidade (contagens, não demanda)</h3>
+          <ul class="grid sm:grid-cols-2 gap-x-4 gap-y-1">
+            <li v-for="row in concentration.slice(0, 8)" :key="row.cidade" class="flex justify-between gap-2">
+              <span>{{ row.cidade }} <span class="text-gray-400">({{ row.comPosicao }} no mapa, {{ row.semPosicao }} sem posição)</span></span>
+              <strong>{{ row.total }}</strong>
+            </li>
+          </ul>
+        </div>
       </div>
 
       <!-- Erro / vazio de carga -->
@@ -247,8 +340,19 @@ import { trackEvent } from '@/services/analytics'
 import { filterProperties, sortProperties, filterByScoreMin } from '@/services/propertySearch'
 import { searchToQuery, describeSearch, parseExplorationQuery, buildCompareQuery } from '@/composables/useSmartSearch'
 import { calcScore, averagePrice } from '@/domain/score/score'
-import { MODE_META, pinMetric, scoreBand } from '@/domain/exploration/modes'
+import { MODE_META, MAP_MODES, pinMetric, scoreBand } from '@/domain/exploration/modes'
 import { splitByBounds, type Bounds } from '@/domain/exploration/viewport'
+import {
+  applyRegions,
+  MAX_REGIONS,
+  MAX_VERTICES,
+  regionLabel,
+  validatePolygonRing,
+  validateRadius,
+  type Region,
+} from '@/domain/spatial/regions'
+import { cityPriceMedians, concentrationByCity, unitPrice } from '@/domain/spatial/aggregates'
+import { deleteSearch, exportSearch, listSavedSearches, renameSearch, saveSearch, type SavedSearch } from '@/services/savedSearches'
 import { getFinancingStatus, getFgtsStatus, getOccupancyStatus, getGeoPrecision, geoPrecisionLabel } from '@/domain/property/knowledge'
 import type { Imovel, ResumoBrasil, MapMode } from '@/types'
 import L from 'leaflet'
@@ -284,6 +388,8 @@ const panelRef = ref<HTMLElement>()
 let map: L.Map | null = null
 let mapContainer: HTMLElement | null = null
 let cluster: any = null
+let concentrationLayer: L.LayerGroup | null = null
+let regionLayerGroup: L.LayerGroup | null = null
 let tileLayer: L.TileLayer | null = null
 let suppressMove = false
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
@@ -315,7 +421,14 @@ const baseFiltrados = computed(() => {
 })
 
 const filtradosOrdenados = computed(() => sortProperties(baseFiltrados.value, exp.filtros.sort))
-const particao = computed(() => splitByBounds(filtradosOrdenados.value, exp.bounds.value))
+/* Regiões (união) antes do recorte de viewport; sem regiões, equivale ao conjunto filtrado. */
+const regioned = computed(() => applyRegions(filtradosOrdenados.value, exp.regions.value))
+const particao = computed(() => {
+  const b = exp.bounds.value
+  if (!b) return { inside: regioned.value.inside, outside: [] as typeof regioned.value.inside, unpositioned: regioned.value.unpositioned }
+  const split = splitByBounds(regioned.value.inside, b)
+  return { inside: split.inside, outside: split.outside, unpositioned: [...split.unpositioned, ...regioned.value.unpositioned] }
+})
 const posicionados = computed(() => particao.value.inside.filter(im => im.lat != null && im.lng != null))
 const lista = computed(() => filtradosOrdenados.value.filter(im => im.lat != null && im.lng != null).slice(0, visiveis.value))
 const semPosicaoVisiveis = computed(() => particao.value.unpositioned.slice(0, 20))
@@ -336,8 +449,14 @@ const chips = computed(() => chipKeys
   .map(key => ({ key, label: describeSearch({ [key]: exp.filtros[key] }, null) })))
 
 function metric(im: Imovel) {
-  return pinMetric(im, scores.value.get(im.numeroImovel) ?? calcScore(im, ufAvg.value), exp.modo.value as MapMode)
+  const mode = exp.modo.value as MapMode
+  const unit = mode === 'preco-m2' ? unitPrice(im)?.value ?? null : null
+  return pinMetric(im, scores.value.get(im.numeroImovel) ?? calcScore(im, ufAvg.value), mode, unit)
 }
+
+/* Etapa 0d · agregados do modo (medianas e concentração sobre o filtrado). */
+const medians = computed(() => cityPriceMedians(filtradosOrdenados.value))
+const concentration = computed(() => concentrationByCity(filtradosOrdenados.value))
 
 /* ---------- seleção / painel ---------- */
 
@@ -594,6 +713,11 @@ function formatPrice(v: number | null): string {
 function renderMarkers() {
   if (!map) return
   if (cluster) { map.removeLayer(cluster); cluster = null }
+  if (concentrationLayer) { map.removeLayer(concentrationLayer); concentrationLayer = null }
+  if ((exp.modo.value as MapMode) === 'concentracao') {
+    renderConcentration()
+    return
+  }
   const items = posicionados.value
   if (!items.length) return
   cluster = (L as any).markerClusterGroup({ maxClusterRadius: 40 })
@@ -609,7 +733,10 @@ function renderMarkers() {
       iconAnchor: [39, 42],
     })
     const marker = L.marker([im.lat!, im.lng!], { icon, zIndexOffset: selected ? 1000 : 0 })
-    marker.on('click', () => onSelect(im, 'mapa'))
+    marker.on('click', () => {
+      if (drawMode.value !== 'off') return
+      onSelect(im, 'mapa')
+    })
     cluster.addLayer(marker)
   }
   map.addLayer(cluster)
@@ -617,12 +744,16 @@ function renderMarkers() {
 
 function teardownMap() {
   if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null }
+  cancelDraw()
   if (map) {
     map.off('moveend', onMoveEnd)
     map.off('zoomend', onMoveEnd)
+    map.off('click', onMapClick)
     map.remove()
     map = null
     cluster = null
+    concentrationLayer = null
+    regionLayerGroup = null
     tileLayer = null
     mapContainer = null
   }
@@ -642,6 +773,9 @@ function ensureMap() {
   tileLayer.addTo(map)
   map.on('moveend', onMoveEnd)
   map.on('zoomend', onMoveEnd)
+  map.on('click', onMapClick)
+  regionLayerGroup = L.layerGroup().addTo(map)
+  renderRegionLayers()
 }
 
 function recarregarTiles() {
@@ -655,9 +789,319 @@ function recarregarTiles() {
   tileLayer.addTo(map)
 }
 
+/* ---------- desenho, regiões e pesquisas salvas (Etapa 0d) ---------- */
+
+const drawMode = ref<'off' | 'polygon' | 'edit' | 'radius'>('off')
+const draftVertices = ref<[number, number][]>([])
+const radiusCenter = ref<{ lat: number; lng: number } | null>(null)
+const radiusKm = ref(5)
+const editingId = ref<string | null>(null)
+const showRegions = ref(false)
+const showSaved = ref(false)
+const saveName = ref('')
+const bairroInput = ref('')
+const savedList = ref<SavedSearch[]>([])
+const editingNameId = ref<string | null>(null)
+const editingNameValue = ref('')
+
+let previewLayers: L.Layer[] = []
+let vertexHandles: L.Marker[] = []
+let editWorking: [number, number][] | null = null
+let radiusMarker: L.Marker | null = null
+
+function newRegionId(): string {
+  return `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`
+}
+
+function clearPreview() {
+  if (!map) return
+  for (const layer of previewLayers) map.removeLayer(layer)
+  for (const marker of vertexHandles) map.removeLayer(marker)
+  previewLayers = []
+  vertexHandles = []
+  if (radiusMarker && drawMode.value !== 'radius') {
+    map.removeLayer(radiusMarker)
+    radiusMarker = null
+  }
+}
+
+function renderPreview() {
+  if (!map) return
+  clearPreview()
+  const latlngs = draftVertices.value.map(([lng, lat]) => [lat, lng] as [number, number])
+  for (const [lat, lng] of latlngs) {
+    const dot = L.circleMarker([lat, lng], { radius: 4, color: '#1d4ed8', fillOpacity: 1 })
+    dot.addTo(map)
+    previewLayers.push(dot)
+  }
+  if (latlngs.length >= 2) {
+    const line = L.polyline(latlngs, { color: '#1d4ed8', dashArray: '6 6' })
+    line.addTo(map)
+    previewLayers.push(line)
+  }
+  if (latlngs.length >= 3) {
+    const poly = L.polygon(latlngs, { color: '#1d4ed8', weight: 2, fillOpacity: 0.12 })
+    poly.addTo(map)
+    previewLayers.push(poly)
+  }
+}
+
+function onMapClick(e: L.LeafletMouseEvent) {
+  if (drawMode.value === 'polygon') {
+    if (draftVertices.value.length >= MAX_VERTICES) {
+      exp.notice.value = `Limite de ${MAX_VERTICES} vértices por polígono. Conclua ou cancele o desenho.`
+      return
+    }
+    const latlng = e.latlng as { lat: number; lng: number }
+    draftVertices.value = [...draftVertices.value, [latlng.lng, latlng.lat]]
+    renderPreview()
+  } else if (drawMode.value === 'radius') {
+    const latlng = e.latlng as { lat: number; lng: number }
+    radiusCenter.value = { lat: latlng.lat, lng: latlng.lng }
+    if (map) {
+      if (radiusMarker) map.removeLayer(radiusMarker)
+      radiusMarker = L.marker([latlng.lat, latlng.lng]).addTo(map)
+    }
+  }
+}
+
+function startDraw() {
+  cancelDraw()
+  if (!map) return
+  drawMode.value = 'polygon'
+  draftVertices.value = []
+  map.doubleClickZoom.disable()
+}
+
+function cancelDraw() {
+  drawMode.value = 'off'
+  editingId.value = null
+  editWorking = null
+  draftVertices.value = []
+  clearPreview()
+  if (radiusMarker && map) {
+    map.removeLayer(radiusMarker)
+    radiusMarker = null
+  }
+  if (map) map.doubleClickZoom.enable()
+  renderRegionLayers()
+}
+
+function finishDraw() {
+  const checked = validatePolygonRing(draftVertices.value)
+  if (!checked.ok) {
+    exp.notice.value = checked.message
+    return
+  }
+  const region: Region = { id: newRegionId(), kind: 'polygon', name: `Área ${exp.regions.value.length + 1}`, ring: checked.ring }
+  if (!exp.addRegion(region)) return
+  trackEvent('imovue_map_area_applied', { mode: exp.modo.value, action: 'desenho' })
+  cancelDraw()
+  syncUrl()
+}
+
+function startEdit(region: Region) {
+  if (region.kind !== 'polygon' || !map) return
+  cancelDraw()
+  drawMode.value = 'edit'
+  editingId.value = region.id
+  editWorking = region.ring.filter((p, i, arr) => i === 0 || p[0] !== arr[i - 1][0] || p[1] !== arr[i - 1][1])
+  if (editWorking.length > 1) {
+    const first = editWorking[0]
+    const last = editWorking[editWorking.length - 1]
+    if (first[0] === last[0] && first[1] === last[1]) editWorking.pop()
+  }
+  renderEditHandles()
+}
+
+function renderEditHandles() {
+  if (!map || !editWorking) return
+  for (const marker of vertexHandles) map.removeLayer(marker)
+  vertexHandles = []
+  editWorking.forEach(([lng, lat], idx) => {
+    const marker = L.marker([lat, lng], { draggable: true })
+    marker.on('dragend', () => {
+      const pos = marker.getLatLng() as { lat: number; lng: number }
+      if (editWorking) editWorking[idx] = [pos.lng, pos.lat]
+      renderRegionLayers()
+      renderEditHandles()
+    })
+    marker.addTo(map!)
+    vertexHandles.push(marker)
+  })
+}
+
+function finishEdit() {
+  if (!editingId.value || !editWorking) {
+    cancelDraw()
+    return
+  }
+  const checked = validatePolygonRing(editWorking)
+  if (!checked.ok) {
+    exp.notice.value = `${checked.message} Edição descartada; área original preservada.`
+    cancelDraw()
+    return
+  }
+  const id = editingId.value
+  const current = exp.regions.value
+  const original = current.find(r => r.id === id)
+  exp.removeRegion(id)
+  if (original && original.kind === 'polygon') {
+    exp.addRegion({ ...original, ring: checked.ring })
+  }
+  trackEvent('imovue_map_area_applied', { mode: exp.modo.value, action: 'desenho' })
+  cancelDraw()
+  syncUrl()
+}
+
+function applyRadius() {
+  if (!radiusCenter.value) {
+    exp.notice.value = 'Toque no mapa para marcar o ponto de referência do raio.'
+    return
+  }
+  const checked = validateRadius(radiusCenter.value, radiusKm.value)
+  if (!checked.ok) {
+    exp.notice.value = checked.message
+    return
+  }
+  const region: Region = {
+    id: newRegionId(), kind: 'radius', name: `Raio de ${radiusKm.value} km`,
+    center: { ...radiusCenter.value }, km: radiusKm.value,
+  }
+  if (!exp.addRegion(region)) return
+  radiusCenter.value = null
+  trackEvent('imovue_map_area_applied', { mode: exp.modo.value, action: 'raio' })
+  cancelDraw()
+  syncUrl()
+}
+
+function addCityRegion() {
+  const cidade = exp.filtros.cidade
+  if (!cidade) return
+  if (!exp.addRegion({ id: newRegionId(), kind: 'city', name: cidade, cidade })) return
+  trackEvent('imovue_map_area_applied', { mode: exp.modo.value, action: 'regiao' })
+  syncUrl()
+}
+
+function addBairroRegion() {
+  const cidade = exp.filtros.cidade
+  const bairro = bairroInput.value.trim().slice(0, 80)
+  if (!cidade) {
+    exp.notice.value = 'Escolha uma cidade antes de adicionar o bairro.'
+    return
+  }
+  if (!bairro) {
+    exp.notice.value = 'Informe o nome do bairro.'
+    return
+  }
+  if (!exp.addRegion({ id: newRegionId(), kind: 'neighborhood', name: `${bairro} (${cidade})`, cidade, bairro })) return
+  bairroInput.value = ''
+  trackEvent('imovue_map_area_applied', { mode: exp.modo.value, action: 'regiao' })
+  syncUrl()
+}
+
+function renderRegionLayers() {
+  if (!map || !regionLayerGroup) return
+  regionLayerGroup.clearLayers()
+  for (const region of exp.regions.value) {
+    if (region.kind === 'polygon') {
+      L.polygon(region.ring.map(([lng, lat]) => [lat, lng] as [number, number]), { color: '#7c3aed', weight: 2, fillOpacity: 0.1 }).addTo(regionLayerGroup)
+    } else if (region.kind === 'radius') {
+      L.circle([region.center.lat, region.center.lng], { radius: region.km * 1000, color: '#7c3aed', weight: 2, fillOpacity: 0.08 }).addTo(regionLayerGroup)
+    }
+  }
+}
+
+function refreshSaved() {
+  savedList.value = listSavedSearches()
+}
+
+function saveCurrent() {
+  const res = saveSearch({
+    nome: saveName.value, uf: exp.uf.value, filtros: { ...exp.filtros },
+    modo: exp.modo.value, view: exp.view.value, regions: exp.regions.value,
+  })
+  if (!res.ok) {
+    exp.notice.value = res.error
+    return
+  }
+  saveName.value = ''
+  refreshSaved()
+  exp.notice.value = `Pesquisa "${res.search.nome}" salva neste navegador.`
+}
+
+function applySavedSearch(s: SavedSearch) {
+  exp.setUf(s.uf)
+  for (const key of Object.keys(exp.filtros) as (keyof typeof exp.filtros)[]) delete exp.filtros[key]
+  Object.assign(exp.filtros, s.filtros)
+  exp.setModo(s.modo)
+  exp.setView(s.view)
+  exp.replaceRegions(s.regions)
+  store.ufSelecionada = s.uf
+  visiveis.value = 60
+  const when = new Date(s.savedAt).toLocaleDateString('pt-BR')
+  exp.notice.value = `Pesquisa "${s.nome}" restaurada de ${when} — imóveis podem ter mudado. Pesquisa salva não envia notificações.`
+  trackEvent('imovue_map_area_applied', { mode: exp.modo.value, action: 'pesquisa-salva' })
+  syncUrl()
+  void loadUfData(s.uf, true)
+}
+
+function exportSavedSearch(s: SavedSearch) {
+  const blob = new Blob([exportSearch(s)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `pesquisa-${s.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function startRename(s: SavedSearch) {
+  editingNameId.value = s.id
+  editingNameValue.value = s.nome
+}
+
+function confirmRename(s: SavedSearch) {
+  if (renameSearch(s.id, editingNameValue.value)) refreshSaved()
+  editingNameId.value = null
+}
+
+function deleteSaved(s: SavedSearch) {
+  deleteSearch(s.id)
+  refreshSaved()
+}
+
+function renderConcentration() {
+  if (!map) return
+  concentrationLayer = L.layerGroup().addTo(map)
+  const byCity = new Map<string, { lat: number; lng: number; total: number }>()
+  for (const im of posicionados.value) {
+    if (im.lat == null || im.lng == null) continue
+    const entry = byCity.get(im.cidade) ?? { lat: 0, lng: 0, total: 0 }
+    entry.lat += im.lat
+    entry.lng += im.lng
+    entry.total++
+    byCity.set(im.cidade, entry)
+  }
+  for (const [cidade, agg] of byCity) {
+    const center: [number, number] = [agg.lat / agg.total, agg.lng / agg.total]
+    const circle = L.circleMarker(center, {
+      radius: Math.min(42, 10 + Math.sqrt(agg.total) * 4),
+      color: '#1d4ed8', weight: 2, fillOpacity: 0.25,
+    })
+    circle.bindTooltip(`${cidade}: ${agg.total} imóveis observados`, { direction: 'top' })
+    circle.on('click', () => {
+      exp.filtros.cidade = cidade
+      onCidadeChange()
+    })
+    circle.addTo(concentrationLayer)
+  }
+}
+
 watch(() => fav.count(), () => { if (map) renderMarkers() })
 watch([() => exp.modo.value, posicionados], () => { if (map) renderMarkers() })
 watch(() => exp.selection.value, () => { if (map) renderMarkers() })
+watch(() => exp.regions.value, () => { renderRegionLayers() })
 
 watch(() => route.query, (q) => {
   if (syncing) return
@@ -693,6 +1137,7 @@ onMounted(async () => {
   ufsDisponiveis.value = (await dataService.ufsDisponiveis()).sort()
   exp.initFromQuery(route.query as Record<string, unknown>)
   document.addEventListener('keydown', onKeydown)
+  refreshSaved()
   if (!exp.uf.value) {
     await loadResumo()
   } else {
