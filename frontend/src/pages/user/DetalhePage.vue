@@ -20,6 +20,7 @@
     <!-- Breadcrumb -->
     <div class="bg-white border-b border-gray-200">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+        <button v-if="retorno" @click="voltarPesquisa" class="text-xs font-semibold text-brand-500 hover:text-brand-600 mb-1">← Voltar à pesquisa anterior</button>
         <nav class="flex items-center gap-2 text-sm text-gray-400" aria-label="Breadcrumb">
           <a href="/" class="hover:text-brand-500">Início</a>
           <span>/</span>
@@ -227,7 +228,10 @@
           <!-- Mapa -->
           <div v-if="imovel.lat && imovel.lng" class="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div ref="mapEl" class="h-64 w-full"></div>
-            <p class="text-xs text-gray-400 px-4 py-2 border-t border-gray-100">📍 {{ geoLabel }} — a posição não comprova o endereço exato nem autoriza visita.</p>
+            <div class="flex items-center justify-between gap-2 px-4 py-2 border-t border-gray-100">
+              <p class="text-xs text-gray-400">📍 {{ geoLabel }} — a posição não comprova o endereço exato nem autoriza visita.</p>
+              <router-link :to="`/mapa?uf=${imovel.uf}&cidade=${encodeURIComponent(imovel.cidade)}&selecao=${encodeURIComponent(imovel.numeroImovel)}`" class="text-xs font-semibold text-brand-500 hover:text-brand-600 shrink-0">Ver nesta região →</router-link>
+            </div>
           </div>
         </div>
 
@@ -348,11 +352,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { UF_NOMES } from '@/constants/uf'
 import PropertyImage from '@/components/PropertyImage.vue'
 import AffiliateCourseCard from '@/components/AffiliateCourseCard.vue'
 import { useFavoritos } from '@/composables/useFavoritos'
+import { useExplorationState, type ReturnContext } from '@/composables/useExplorationState'
 import { useSeoHead, getImovelSeo, getNotFoundSeo, SITE_URL } from '@/composables/useSeoHead'
 import { useCatalogoStore } from '@/stores/catalogo'
 import { dataService } from '@/services/dataService'
@@ -377,6 +382,14 @@ async function initLeaflet() {
 const props = defineProps<{ numero: string }>()
 const store = useCatalogoStore()
 const route = useRoute()
+const router = useRouter()
+const exp = useExplorationState()
+const retorno = ref<ReturnContext | null>(null)
+
+function voltarPesquisa() {
+  if (!retorno.value) return
+  router.push({ path: retorno.value.path, query: { ...retorno.value.query } })
+}
 
 function slugify(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
@@ -487,6 +500,7 @@ const ocupacaoExplicacao = computed(() => {
 
 onMounted(async () => {
   canNativeShare.value = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  retorno.value = exp.readReturn()
   try {
     const ufHint = typeof route.query.uf === 'string' ? route.query.uf.toUpperCase() : ''
     const uf = Object.prototype.hasOwnProperty.call(UF_NOMES, ufHint) ? ufHint : store.ufSelecionada

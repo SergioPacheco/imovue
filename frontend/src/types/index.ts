@@ -59,3 +59,39 @@ export interface ColetaExecucao {
   totalImportadas: number
   totalGeral: number
 }
+
+/** Etapa 0c · Explorer: modos de exploração (métrica visual, legenda e resumo). */
+export type MapMode = 'oportunidades' | 'descontos'
+export type ExplorationView = 'mapa' | 'lista'
+
+export interface ResumoUf {
+  uf: string
+  total: number
+  comLocalizacao: number
+  semLocalizacao: number
+  precoMedio: number
+  descontoMedio: number
+  maiorDesconto: number
+  financiaveis: number
+  altosDescontos: number
+}
+
+export interface ResumoBrasil {
+  schemaVersion: number
+  datasetRef: string | null
+  generatedAt: string
+  total: number
+  ufs: number
+  comLocalizacao: number
+  semLocalizacao: number
+  porUf: ResumoUf[]
+}
+
+export interface DatasetMeta {
+  collectionId?: string | null
+  schemaVersion?: number
+  generatedAt: string
+  finishedAt?: string
+  total: number
+  ufs: number
+}

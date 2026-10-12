@@ -26,6 +26,17 @@
 
         <p v-if="mensagemBusca" class="mt-3 text-sm text-blue-100" role="status">{{ mensagemBusca }}</p>
 
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <router-link to="/mapa"
+            class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-brand-900 font-bold px-6 py-3 rounded-lg transition-colors">
+            🗺️ Explorar no mapa
+          </router-link>
+          <router-link to="/imoveis"
+            class="inline-flex items-center gap-2 border border-white/40 hover:border-white text-white hover:bg-white/10 font-semibold px-6 py-3 rounded-lg transition-colors">
+            🔎 Buscar imóveis
+          </router-link>
+        </div>
+
         <div class="mt-5">
           <router-link to="/baixar-planilha"
             class="inline-flex items-center gap-2 border border-white/40 hover:border-white text-white hover:bg-white/10 font-semibold px-5 py-2.5 rounded-lg transition-colors">

@@ -1,4 +1,4 @@
-import type { Imovel, FiltrosImovel, PageResponse } from '@/types'
+import type { Imovel, FiltrosImovel, PageResponse, ResumoBrasil, DatasetMeta } from '@/types'
 import { filterProperties as applyFilters, sortProperties as applySort, filterByScoreMin } from './propertySearch'
 import { getFinancingStatus } from '@/domain/property/knowledge'
 import { getOccupancy } from './propertySearch'
@@ -11,8 +11,12 @@ type EstatisticasBairros = Record<string, Record<string, Record<string, BairroSt
 
 let manifest: ManifestEntry[] | null = null
 let bairroStats: EstatisticasBairros | null = null
+let resumoBrasil: ResumoBrasil | null = null
+let datasetMeta: DatasetMeta | null = null
 let manifestRequest: Promise<ManifestEntry[]> | null = null
 let bairroStatsRequest: Promise<EstatisticasBairros> | null = null
+let resumoRequest: Promise<ResumoBrasil | null> | null = null
+let metaRequest: Promise<DatasetMeta | null> | null = null
 const cache = new Map<string, Imovel[]>()
 const pendingUfs = new Map<string, Promise<Imovel[]>>()
 
@@ -83,6 +87,42 @@ async function loadUf(uf: string, strict = false): Promise<Imovel[]> {
 export const dataService = {
   async getManifest() {
     return loadManifest()
+  },
+
+  /** Resumo nacional leve (Etapa 0c): visão Brasil sem baixar detalhes. */
+  async getResumoBrasil(): Promise<ResumoBrasil | null> {
+    if (resumoBrasil) return resumoBrasil
+    if (resumoRequest) return resumoRequest
+    resumoRequest = (async () => {
+      try {
+        const res = await fetch('/data/resumo-brasil.json')
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        resumoBrasil = await res.json()
+        return resumoBrasil
+      } catch (e) {
+        console.error('Erro ao carregar resumo nacional:', e)
+        return null
+      } finally { resumoRequest = null }
+    })()
+    return resumoRequest
+  },
+
+  /** Metadados da coleta aceita (idade real, collectionId). */
+  async getMeta(): Promise<DatasetMeta | null> {
+    if (datasetMeta) return datasetMeta
+    if (metaRequest) return metaRequest
+    metaRequest = (async () => {
+      try {
+        const res = await fetch('/data/meta.json')
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        datasetMeta = await res.json()
+        return datasetMeta
+      } catch (e) {
+        console.error('Erro ao carregar metadados:', e)
+        return null
+      } finally { metaRequest = null }
+    })()
+    return metaRequest
   },
 
   async ufsDisponiveis(): Promise<string[]> {

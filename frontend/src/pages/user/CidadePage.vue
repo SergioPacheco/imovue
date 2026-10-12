@@ -111,9 +111,14 @@
         <div class="bg-brand-50 rounded-xl p-6 text-center">
           <h2 class="text-lg font-bold text-brand-900">Ver todos os imóveis em {{ cidadeNome }}</h2>
           <p class="text-sm text-brand-700 mt-1">Use filtros avançados de preço, desconto, tipo e mais.</p>
-          <router-link :to="`/imoveis?uf=${ufUpper}&cidade=${encodeURIComponent(cidadeNome)}`" class="btn-primary mt-4 inline-block">
-            Ver {{ imoveisCidade.length }} imóveis →
-          </router-link>
+          <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <router-link :to="`/mapa?uf=${ufUpper}&cidade=${encodeURIComponent(cidadeNome)}`" class="btn-primary inline-block">
+              🗺️ Explorar no mapa →
+            </router-link>
+            <router-link :to="`/imoveis?uf=${ufUpper}&cidade=${encodeURIComponent(cidadeNome)}`" class="inline-block text-sm font-semibold text-brand-700 hover:text-brand-600 px-4 py-2">
+              Ver {{ imoveisCidade.length }} imóveis →
+            </router-link>
+          </div>
         </div>
       </section>
 

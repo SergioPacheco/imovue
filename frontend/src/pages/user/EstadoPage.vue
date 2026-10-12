@@ -100,9 +100,14 @@
         <div class="bg-brand-50 rounded-xl p-6 text-center">
           <h2 class="text-lg font-bold text-brand-900">Explorar todos os imóveis</h2>
           <p class="text-sm text-brand-700 mt-1">Use os filtros avançados para encontrar a oportunidade ideal.</p>
-          <router-link :to="`/imoveis?uf=${ufUpper}`" class="btn-primary mt-4 inline-block">
-            Ver {{ stats.total.toLocaleString('pt-BR') }} imóveis em {{ ufUpper }} →
-          </router-link>
+          <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <router-link :to="`/mapa?uf=${ufUpper}`" class="btn-primary inline-block">
+              🗺️ Explorar no mapa →
+            </router-link>
+            <router-link :to="`/imoveis?uf=${ufUpper}`" class="inline-block text-sm font-semibold text-brand-700 hover:text-brand-600 px-4 py-2">
+              Ver {{ stats.total.toLocaleString('pt-BR') }} imóveis em {{ ufUpper }} →
+            </router-link>
+          </div>
         </div>
       </section>
 

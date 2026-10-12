@@ -6,7 +6,7 @@ declare global {
   }
 }
 
-const KEY_ALLOWLIST = /^(event|page_path|page_location|page_title|page_referrer|property_[a-z_]+|network|destination|tool_[a-z_]+|engine_version|schema_version|result|error_code|system|mode|action|filter_[a-z_]+|search_(uf|city|property_type|price_max|discount_min|bedrooms_min|description)|page|direction)$/
+const KEY_ALLOWLIST = /^(event|page_path|page_location|page_title|page_referrer|property_[a-z_]+|network|destination|tool_[a-z_]+|engine_version|schema_version|result|error_code|system|mode|view|action|filter_[a-z_]+|search_(uf|city|property_type|price_max|discount_min|bedrooms_min|description)|page|direction)$/
 // Nota: `search_term` (texto livre digitado) é propositalmente excluído:
 // textos livres de entrada nunca entram na telemetria. Usar `search_description`
 // (filtros interpretados) no lugar.

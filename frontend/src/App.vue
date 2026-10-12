@@ -30,8 +30,8 @@
           <!-- Desktop nav -->
           <nav class="hidden sm:flex items-center gap-1">
             <router-link to="/imoveis" class="nav-link">Imóveis</router-link>
+            <router-link to="/mapa" class="nav-link">Explorar</router-link>
             <router-link to="/dashboard" class="nav-link">Radar</router-link>
-            <router-link to="/mapa" class="nav-link">Mapa</router-link>
             <router-link to="/guias" class="nav-link">Guia</router-link>
             <router-link to="/favoritos" class="nav-link relative p-2">
               <svg class="w-5 h-5" :fill="fav.count() > 0 ? '#ef4444' : 'none'" stroke="currentColor" viewBox="0 0 24 24">
@@ -54,8 +54,8 @@
       <!-- Mobile menu -->
       <nav v-show="menuOpen" class="sm:hidden border-t border-gray-100 bg-white px-4 py-3 space-y-1">
         <router-link to="/imoveis" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" @click="menuOpen = false">Imóveis</router-link>
+        <router-link to="/mapa" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" @click="menuOpen = false">Explorar no mapa</router-link>
         <router-link to="/dashboard" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" @click="menuOpen = false">Radar</router-link>
-        <router-link to="/mapa" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" @click="menuOpen = false">Mapa</router-link>
         <router-link to="/guias" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" @click="menuOpen = false">Guia</router-link>
         <router-link to="/favoritos" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50" @click="menuOpen = false">
           Favoritos <span v-if="fav.count() > 0" class="text-red-500 font-bold">({{ fav.count() }})</span>

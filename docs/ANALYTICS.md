@@ -15,6 +15,9 @@ O container `GTM-KCM8NP97` já está instalado no site. O app publica eventos no
 | `imovue_property_view` | `view_property` | Detalhe de imóvel carregado |
 | `imovue_official_click` | `click_caixa_official` | Clique no link oficial da CAIXA |
 | `imovue_share` | `share_property` | Compartilhamento ou cópia do link de um imóvel |
+| `imovue_exploration_view_changed` | `change_exploration_view` | Alternância Lista/Mapa ou Oportunidades/Descontos na exploração |
+| `imovue_map_area_applied` | `apply_map_area` | Recorte aplicado (automático ao mover ou manual) |
+| `imovue_map_property_selected` | `select_map_property` | Seleção de imóvel no mapa ou na lista da exploração |
 
 Os parâmetros enviados são dados de navegação e catálogo, como estado, cidade, tipo, preço, desconto e número do imóvel. Não são enviados nome, e-mail ou outros dados pessoais.
 
@@ -37,6 +40,22 @@ Os parâmetros enviados são dados de navegação e catálogo, como estado, cida
   `imovue_viability_calculated`, `imovue_article_tool_clicked`) seguem a mesma
   convenção: versão, ferramenta, resultado/erro codificado, sistema e
   referência pública do imóvel — sem premissas, textos livres ou documentos.
+
+## Exploração (Etapa 0c)
+
+- `imovue_exploration_view_changed` carrega `view` (mapa|lista) e `mode`
+  (oportunidades|descontos). A comparação das duas entradas da home
+  (mapa × busca) é medida por `page_referrer` (origem+caminho, sem query)
+  até as páginas de destino — sem eventos a cada tecla ou frame.
+- `imovue_map_area_applied` carrega `mode` e `action` (auto|manual).
+  Não emite evento a cada frame de movimento (debounce na aplicação).
+- `imovue_map_property_selected` carrega referência pública do imóvel
+  (`property_id`, `property_uf`, `property_city`, `property_type`) e `mode`.
+  Nunca coordenadas da câmera, trajetória ou localização pessoal.
+- Taxa de conclusão de formulário = cálculos válidos ÷ formulários iniciados
+  (quando as ferramentas existirem); proporção seleções → detalhe/ferramenta
+  mede a jornada do Explorer. Mais visitas isoladas ao mapa não comprovam
+  melhora de UX.
 
 ## Configuração no GTM
 

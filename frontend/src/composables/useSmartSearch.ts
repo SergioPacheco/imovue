@@ -301,3 +301,45 @@ export function searchToQuery(filters: FiltrosImovel, uf: string): Record<string
   const clean = searchFromQuery(query)
   return Object.fromEntries(Object.entries({ ...clean.filtros, uf: clean.uf }).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]))
 }
+
+/** Etapa 0c · contrato de URL da exploração (lista/mapa). */
+export const EXPLORATION_MODES = ['oportunidades', 'descontos'] as const
+export type ExplorationMode = (typeof EXPLORATION_MODES)[number]
+export const EXPLORATION_VIEWS = ['mapa', 'lista'] as const
+export type ExplorationView = (typeof EXPLORATION_VIEWS)[number]
+
+export interface ExplorationQuery {
+  uf: string | null
+  filtros: FiltrosImovel
+  /** Modo de exploração; padrão `oportunidades`. */
+  modo: ExplorationMode
+  /** Visualização; padrão `mapa`. */
+  view: ExplorationView
+  /** Referência pública do imóvel selecionado (nº), validada; câmera nunca vai para a URL. */
+  selecao: string | null
+}
+
+/**
+ * Filtros públicos validados (searchFromQuery) + modo/view/seleção.
+ * Câmera e seleção espacial ficam no estado de sessão (retorno), nunca na URL.
+ * Exemplos: `/mapa?uf=SC&cidade=Florianopolis`, `/mapa?uf=SC&scoreMin=80`,
+ * `/mapa?uf=SC&descontoMin=40`.
+ */
+export function parseExplorationQuery(query: Record<string, unknown>): ExplorationQuery {
+  const { uf, filtros } = searchFromQuery(query)
+  const modo: ExplorationMode = typeof query.modo === 'string'
+    && (EXPLORATION_MODES as readonly string[]).includes(query.modo) ? query.modo as ExplorationMode : 'oportunidades'
+  const view: ExplorationView = typeof query.view === 'string'
+    && (EXPLORATION_VIEWS as readonly string[]).includes(query.view) ? query.view as ExplorationView : 'mapa'
+  const rawSelecao = typeof query.selecao === 'string' ? query.selecao.trim() : ''
+  const selecao = /^[A-Za-z0-9-]{1,32}$/.test(rawSelecao) ? rawSelecao : null
+  return { uf, filtros, modo, view, selecao }
+}
+
+export function buildExplorationQuery(state: { uf: string; filtros: FiltrosImovel; modo: ExplorationMode; view: ExplorationView; selecao?: string | null }): Record<string, string> {
+  const query = searchToQuery(state.filtros, state.uf)
+  if (state.modo !== 'oportunidades') query.modo = state.modo
+  if (state.view !== 'mapa') query.view = state.view
+  if (state.selecao && /^[A-Za-z0-9-]{1,32}$/.test(state.selecao)) query.selecao = state.selecao
+  return query
+}
