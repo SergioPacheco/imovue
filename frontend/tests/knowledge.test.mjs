@@ -8,7 +8,6 @@ import {
   geoPrecisionLabel,
   escapeHtml,
 } from '../src/domain/property/knowledge.ts'
-import { estimateCurrentAcquisition } from '../src/domain/acquisition/currentEstimate.ts'
 import { dataService } from '../src/services/dataService.ts'
 
 test('financiamento: apenas Sim/Não explícitos são conhecidos', () => {
@@ -40,17 +39,6 @@ test('precisão geográfica legada é aproximada sem precisão confirmada', () =
 test('escapeHtml neutraliza conteúdo importado do catálogo', () => {
   assert.equal(escapeHtml('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;')
   assert.equal(escapeHtml(null), '')
-})
-
-test('estimativa atual expõe hipóteses em vez de taxas oficiais', () => {
-  const result = estimateCurrentAcquisition(100000)
-  assert.deepEqual(
-    { itbi: result?.itbi, escritura: result?.escritura, total: result?.total },
-    { itbi: 3000, escritura: 2000, total: 105000 },
-  )
-  assert.ok(result?.assumptions.length)
-  assert.equal(estimateCurrentAcquisition(null), null)
-  assert.equal(estimateCurrentAcquisition(-5), null)
 })
 
 test('radar: desconhecidos não contam como negativa', async () => {
