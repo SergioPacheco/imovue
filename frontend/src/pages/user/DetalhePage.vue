@@ -122,16 +122,18 @@
               </div>
             </div>
 
-            <!-- Custo estimado de aquisição -->
+            <!-- Custo estimado de aquisição (núcleo compartilhado) -->
             <div v-if="custoAquisicao" class="border border-gray-100 rounded-lg p-4">
               <h3 class="text-sm font-semibold text-gray-900 mb-2">Custo estimado da aquisição <span class="font-normal text-gray-400">(hipóteses editáveis)</span></h3>
               <dl class="space-y-1 text-sm">
                 <div class="flex justify-between"><dt class="text-gray-500">Valor do imóvel</dt><dd class="font-medium">R$ {{ fmt(imovel.precoVenda) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-gray-500">ITBI — hipótese 3%</dt><dd class="font-medium">R$ {{ fmt(custoAquisicao.itbi) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-gray-500">Escritura e registro — hipótese ~2%</dt><dd class="font-medium">R$ {{ fmt(custoAquisicao.escritura) }}</dd></div>
-                <div class="flex justify-between border-t border-gray-100 pt-1 mt-1"><dt class="text-gray-700 font-semibold">Total estimado</dt><dd class="font-bold text-gray-900">R$ {{ fmt(custoAquisicao.total) }}</dd></div>
+                <div v-for="linha in custoAquisicao.linhas.filter(l => l.amountCents)" :key="linha.id" class="flex justify-between">
+                  <dt class="text-gray-500">{{ linha.rotulo }} — {{ linha.origem === 'taxa' ? 'hipótese' : linha.status }}</dt>
+                  <dd class="font-medium">{{ formatCents(linha.amountCents) }}</dd>
+                </div>
+                <div class="flex justify-between border-t border-gray-100 pt-1 mt-1"><dt class="text-gray-700 font-semibold">Subtotal informado</dt><dd class="font-bold text-gray-900">{{ formatCents(custoAquisicao.subtotalCents) }}</dd></div>
               </dl>
-              <p class="text-xs text-amber-700 mt-2">Os percentuais são hipóteses, não taxas oficiais: ITBI varia por município e cartório. Informe os valores reais do seu caso — a calculadora de custo total (Etapa 1) tornará cada item editável.</p>
+              <p class="text-xs text-amber-700 mt-2">Estimativa incompleta: {{ custoAquisicao.pendentes.length }} custos a apurar ({{ custoAquisicao.pendentes.slice(0, 3).join(', ') }}…). ITBI e cartório são hipóteses — informe os valores reais. <router-link :to="ferramentaUrl('custo-total')" @click="irFerramenta" class="font-semibold underline">Calcular custo total →</router-link></p>
             </div>
 
             <!-- Indicações -->
@@ -261,6 +263,17 @@
               class="btn-secondary w-full text-center block">
               📄 Ver Matrícula (PDF)
             </a>
+            <!-- Simulações (Etapa 1) -->
+            <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
+              <h2 class="text-sm font-bold text-gray-900">Simular este imóvel</h2>
+              <router-link :to="ferramentaUrl('financiamento')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
+                🏦 {{ financiamentoCtaLabel }}
+              </router-link>
+              <router-link :to="ferramentaUrl('custo-total')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
+                🧮 Calcular custo total
+              </router-link>
+              <p class="text-[11px] text-gray-400">Cálculos educativos com dados conhecidos pré-preenchidos (editáveis).</p>
+            </div>
             <div class="flex gap-2">
               <button @click="fav.toggle(imovel)" class="flex-1 text-center block transition-all"
                 :class="fav.isFav(imovel.numeroImovel) ? 'bg-red-50 border-red-300 text-red-600 hover:bg-red-100 font-semibold px-5 py-2.5 rounded-lg border' : 'btn-secondary'">
@@ -363,7 +376,8 @@ import { useCatalogoStore } from '@/stores/catalogo'
 import { dataService } from '@/services/dataService'
 import type { Imovel } from '@/types'
 import { getFinancingStatus, getFgtsStatus, getOccupancyStatus, isFinanciable as checkFinanciable, getGeoPrecision, geoPrecisionLabel } from '@/domain/property/knowledge'
-import { estimateCurrentAcquisition } from '@/domain/acquisition/currentEstimate'
+import { computeAcquisition, defaultAcquisitionItems } from '@/domain/acquisition/acquisitionCosts'
+import { formatCents } from '@/utils/format'
 import { trackEvent } from '@/services/analytics'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -389,6 +403,24 @@ const retorno = ref<ReturnContext | null>(null)
 function voltarPesquisa() {
   if (!retorno.value) return
   router.push({ path: retorno.value.path, query: { ...retorno.value.query } })
+}
+
+const ferramentaUrl = (tool: 'financiamento' | 'custo-total') => imovel.value
+  ? `/ferramentas/${tool}?uf=${imovel.value.uf}&imovel=${encodeURIComponent(imovel.value.numeroImovel)}`
+  : `/ferramentas/${tool}`
+
+const financiamentoCtaLabel = computed(() => {
+  if (!imovel.value) return 'Simular financiamento'
+  return getFinancingStatus(imovel.value).status === 'yes'
+    ? 'Simular financiamento'
+    : 'Simulação de financiamento (genérica)'
+})
+
+function irFerramenta() {
+  // Retorno à exploração: preserva o contexto anterior; sem contexto, a região do imóvel.
+  if (!exp.readReturn() && imovel.value) {
+    exp.captureReturn('/mapa', { uf: imovel.value.uf, cidade: imovel.value.cidade })
+  }
 }
 
 function slugify(text: string) {
@@ -475,7 +507,16 @@ const precoM2 = computed(() => {
   return Math.round(imovel.value.precoVenda / area)
 })
 
-const custoAquisicao = computed(() => estimateCurrentAcquisition(imovel.value?.precoVenda ?? null))
+const custoAquisicao = computed(() => {
+  const preco = imovel.value?.precoVenda
+  if (preco == null || !Number.isFinite(preco) || preco <= 0) return null
+  const cents = String(Math.round(preco * 100))
+  try {
+    return computeAcquisition({ schemaVersion: 1, precoCents: cents, itens: defaultAcquisitionItems(cents) })
+  } catch {
+    return null
+  }
+})
 
 const financingLabel = computed(() => imovel.value ? getFinancingStatus(imovel.value).label : '')
 const fgtsLabel = computed(() => getFgtsStatus().label)

@@ -18,6 +18,7 @@ import {
   getInstitutionalSeo,
   getListagemSeo,
   getNotFoundSeo,
+  getToolSeo,
   slugify,
 } from '../src/seo/seo.js'
 import { isFullPrerenderMode, propertyPrerenderSummary, selectPrerenderProperties } from './property-prerender-policy.js'
@@ -317,6 +318,30 @@ function writePage(path, seo, body) {
   writeFileSync(target, renderPage(seo, body))
 }
 
+function renderToolBody(path) {
+  const bodies = {
+    '/ferramentas': `<h1>Ferramentas</h1>
+    <p>Simulações educativas sobre imóveis da CAIXA, sem login: financiamento SAC/PRICE e custo total de aquisição.</p>
+    <ul><li><a href="/ferramentas/financiamento">Simulador de financiamento</a> — parcela base, comparativo e tabela de amortização.</li>
+    <li><a href="/ferramentas/custo-total">Custo total de aquisição</a> — preço + despesas por estado de conhecimento.</li></ul>
+    <p>Resultados não são proposta bancária nem recomendação de investimento. <a href="/metodologia">Metodologia</a> · <a href="/guias">Guias</a></p>`,
+    '/ferramentas/financiamento': `<h1>Simulador de financiamento SAC e PRICE</h1>
+    <p>Compare os sistemas SAC e PRICE com taxa fixa informada por você: parcela base (amortização + juros), juros totais e tabela de amortização, sem login.</p>
+    <h2>Como funciona</h2>
+    <ul><li>Informe preço, entrada, taxa (efetiva mensal, efetiva anual ou nominal anual), prazo e sistema.</li>
+    <li>Abra pelo detalhe do imóvel para pré-preencher o preço anunciado.</li></ul>
+    <h2>Limites do cálculo</h2>
+    <p>A parcela base exclui seguros, tarifas, correção monetária, elegibilidade bancária e CET. Não é proposta da Caixa. <a href="/guias/como-funciona-financiamento">Guia de financiamento</a></p>`,
+    '/ferramentas/custo-total': `<h1>Custo total de aquisição do imóvel</h1>
+    <p>Some o preço efetivo de compra às despesas (ITBI, cartório, débitos, reforma) por estado: confirmado, estimado, desconhecido ou não aplicável.</p>
+    <h2>Como funciona</h2>
+    <ul><li>Desconhecidos nunca são zerados: o subtotal indica o que falta apurar.</li>
+    <li>ITBI e cartório começam como hipóteses editáveis — informe os valores reais do seu município.</li></ul>
+    <p><a href="/guias/como-calcular-itbi-escritura-registro">Guia de ITBI e cartório</a> · <a href="/ferramentas/financiamento">Simulador de financiamento</a></p>`,
+  }
+  return `<main class="seo-static-page">${bodies[path] || ''}</main>`
+}
+
 function main() {
   const catalog = loadCatalog()
   const articles = loadArticles()
@@ -350,6 +375,10 @@ function main() {
 
   for (const path of ['/sobre', '/contato', '/metodologia', '/fontes-dos-dados', '/politica-editorial', '/termos', '/privacidade', '/politica-de-privacidade', '/baixar-planilha', '/aviso-legal']) {
     writePage(path, getInstitutionalSeo(path), renderInstitutionalBody(path))
+  }
+
+  for (const path of ['/ferramentas', '/ferramentas/financiamento', '/ferramentas/custo-total']) {
+    writePage(path, getToolSeo(path), renderToolBody(path))
   }
 
   for (const [path, title, description] of [

@@ -15,6 +15,11 @@ const router = createRouter({
 
     { path: '/baixar-planilha', component: () => import('@/pages/user/BaixarPlanilhaPage.vue'), meta: { noindex: true, noAds: true } },
 
+    // Ferramentas (Etapa 1): URLs públicas levam só caminho + referência do imóvel/UF.
+    { path: '/ferramentas', component: () => import('@/pages/tools/FerramentasPage.vue') },
+    { path: '/ferramentas/financiamento', component: () => import('@/pages/tools/FinancingPage.vue') },
+    { path: '/ferramentas/custo-total', component: () => import('@/pages/tools/TotalCostPage.vue') },
+
     // SEO: Estado e Cidade
     { path: '/estado/:uf', component: () => import('@/pages/user/EstadoPage.vue'), props: true },
     { path: '/estado/:uf/:cidade', component: () => import('@/pages/user/CidadePage.vue'), props: true },

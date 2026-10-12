@@ -200,6 +200,10 @@
               </button>
               <router-link :to="`/imovel/${selecionado.numeroImovel}?uf=${selecionado.uf}`" @click="irDetalhe" class="btn-primary flex-1 text-center text-sm">Detalhes →</router-link>
             </div>
+            <div class="flex gap-2 mt-2">
+              <router-link :to="`/ferramentas/custo-total?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs">🧮 Custo total</router-link>
+              <router-link :to="`/ferramentas/financiamento?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs" :title="financiamentoTitle">🏦 {{ financiamentoCta }}</router-link>
+            </div>
           </div>
         </section>
       </div>
@@ -373,6 +377,17 @@ function fecharPainel() {
 function irDetalhe() {
   exp.captureReturn(route.path, exp.toQuery())
 }
+
+const financiamentoCta = computed(() => {
+  if (!selecionado.value) return 'Simular financiamento'
+  return getFinancingStatus(selecionado.value).status === 'yes' ? 'Simular financiamento' : 'Financiamento (genérico)'
+})
+const financiamentoTitle = computed(() => {
+  if (!selecionado.value) return ''
+  return getFinancingStatus(selecionado.value).status === 'yes'
+    ? 'Anúncio financiável: preço pré-preenchido'
+    : 'Elegibilidade não confirmada nos dados: ferramenta genérica, sem presumir aprovação'
+})
 
 function removerChip(key: (typeof chipKeys)[number]) {
   if (key === 'sort') exp.filtros.sort = ''

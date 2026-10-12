@@ -23,7 +23,8 @@ bem-sucedido não executa essas validações.
 ## Limites e orçamentos (baseline 11/10/2026)
 
 - **Arquivos publicados:** baseline de **19.117 arquivos** no `dist`
-  (auditoria de 11/10/2026; `resumo-brasil.json` da Etapa 0 adiciona 1).
+  (auditoria de 11/10/2026; 19.118 após a Etapa 0 com `resumo-brasil.json`;
+  19.130 após a Etapa 1 com as 3 páginas de ferramentas e seus bundles).
   O limite documentado do plano Free do Cloudflare Pages é **20.000 arquivos**
   ([limites oficiais](https://developers.cloudflare.com/pages/platform/limits/)).
   Confirmar o plano real antes de ampliar prerender, histórico público ou

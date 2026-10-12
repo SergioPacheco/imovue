@@ -352,7 +352,7 @@ export function getInstitutionalSeo(path) {
   if (config.jsonLd === 'organization') jsonLd.push(organizationJsonLd())
   if (config.jsonLd === 'faq') {
     jsonLd.push(faqJsonLd([
-      { question: 'Como funciona o Score Imovue?', answer: 'O Score é um indicador de 0 a 100 baseado em desconto, financiamento, modalidade, preço e características do imóvel. Não é recomendação de compra.' },
+      { question: 'Como funciona o Score Imovue?', answer: 'O Score é um indicador de 0 a 91 baseado em desconto, financiamento, modalidade, preço e características do imóvel. Não é recomendação de compra.' },
       { question: 'De onde vêm os dados?', answer: 'Dados extraídos semanalmente das listas públicas de venda de imóveis da Caixa Econômica Federal.' },
       { question: 'Com que frequência os dados são atualizados?', answer: 'Coleta semanal automatizada. Pode haver defasagem de até 7 dias.' },
     ]))
@@ -366,5 +366,48 @@ export function getNotFoundSeo(path = '/404') {
     description: 'A página que você procura não existe.',
     path,
     robots: 'noindex,follow',
+  })
+}
+
+const TOOLS_SEO = {
+  '/ferramentas': {
+    title: 'Ferramentas: simulador de financiamento e custo total',
+    description: 'Simule financiamento SAC/PRICE e estime o custo total de aquisição de imóveis da CAIXA. Cálculos educativos, sem login.',
+    faq: [
+      { question: 'As simulações são propostas da Caixa?', answer: 'Não. São cálculos educativos com taxa fixa informada por você; não constituem proposta bancária, CET nem análise de crédito.' },
+      { question: 'Preciso criar conta?', answer: 'Não. As simulações são anônimas no navegador; salvar localmente é opcional.' },
+    ],
+  },
+  '/ferramentas/financiamento': {
+    title: 'Simulador de financiamento SAC e PRICE',
+    description: 'Compare SAC e PRICE com taxa fixa: parcela base, juros totais e tabela de amortização. Exclui seguros, tarifas e correção.',
+    faq: [
+      { question: 'O que é a parcela base?', answer: 'Amortização + juros com taxa fixa e meses uniformes. Exclui seguros, tarifas, correção monetária e CET.' },
+      { question: 'Quais convenções de taxa são aceitas?', answer: 'Efetiva mensal, efetiva anual ou nominal anual com capitalização mensal, sempre informadas por você.' },
+      { question: 'O resultado garante aprovação de crédito?', answer: 'Não. Elegibilidade bancária, renda e avaliação do imóvel não entram no cálculo.' },
+    ],
+  },
+  '/ferramentas/custo-total': {
+    title: 'Custo total de aquisição do imóvel',
+    description: 'Some preço e despesas de compra (ITBI, cartório, débitos, reforma) por estado de conhecimento, sem zerar o desconhecido.',
+    faq: [
+      { question: 'Por que o resultado pode estar incompleto?', answer: 'Itens desconhecidos não são zerados: o subtotal informado indica o que falta apurar.' },
+      { question: 'As alíquotas são oficiais?', answer: 'Não. ITBI e cartório começam como hipóteses editáveis; informe os valores reais do seu município e cartório.' },
+    ],
+  },
+}
+
+export function getToolSeo(path) {
+  const config = TOOLS_SEO[path]
+  if (!config) return getNotFoundSeo(path)
+  return seo({
+    title: config.title,
+    description: config.description,
+    path,
+    jsonLd: [
+      webPageJsonLd({ name: config.title, description: config.description, url: path }),
+      breadcrumbJsonLd([{ name: 'Início', url: '/' }, { name: 'Ferramentas', url: '/ferramentas' }, ...(path === '/ferramentas' ? [] : [{ name: config.title, url: path }])]),
+      faqJsonLd(config.faq),
+    ],
   })
 }
