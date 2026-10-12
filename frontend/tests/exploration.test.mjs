@@ -32,7 +32,7 @@ test('URL da exploração: ida e volta preservam filtros, modo e seleção', () 
 
 test('URL da exploração: padrões e rejeição de valores inválidos', () => {
   assert.deepEqual(parseExplorationQuery({}), { uf: null, filtros: {}, modo: 'oportunidades', view: 'mapa', selecao: null })
-  const parsed = parseExplorationQuery({ uf: 'SC', modo: 'preco-m2', view: '3d', selecao: '<script>' })
+  const parsed = parseExplorationQuery({ uf: 'SC', modo: 'teletransporte', view: '3d', selecao: '<script>' })
   assert.equal(parsed.modo, 'oportunidades')
   assert.equal(parsed.view, 'mapa')
   assert.equal(parsed.selecao, null)

@@ -302,8 +302,8 @@ export function searchToQuery(filters: FiltrosImovel, uf: string): Record<string
   return Object.fromEntries(Object.entries({ ...clean.filtros, uf: clean.uf }).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]))
 }
 
-/** Etapa 0c · contrato de URL da exploração (lista/mapa). */
-export const EXPLORATION_MODES = ['oportunidades', 'descontos'] as const
+/** Etapa 0c · contrato de URL da exploração (lista/mapa). Etapa 0d: +preco-m2/concentracao. */
+export const EXPLORATION_MODES = ['oportunidades', 'descontos', 'preco-m2', 'concentracao'] as const
 export type ExplorationMode = (typeof EXPLORATION_MODES)[number]
 export const EXPLORATION_VIEWS = ['mapa', 'lista'] as const
 export type ExplorationView = (typeof EXPLORATION_VIEWS)[number]

@@ -6,6 +6,7 @@ import {
   type ExplorationMode,
 } from '@/composables/useSmartSearch'
 import { applyUfChange } from '@/domain/exploration/ufChange'
+import { addRegionToList, type Region } from '@/domain/spatial/regions'
 import type { Bounds } from '@/domain/exploration/viewport'
 
 /**
@@ -49,6 +50,8 @@ const selection = ref<Selection | null>(null)
 const compare = ref<Selection[]>([])
 /** Recorte geográfico aplicado (viewport); distinto da câmera visível. */
 const bounds = ref<Bounds | null>(null)
+/** Regiões de seleção espacial (união; Etapa 0d). Nunca vão para a URL. */
+const regions = ref<Region[]>([])
 const autoUpdate = ref(stored(AUTO_KEY) !== 'off')
 /** Aviso operacional (ex.: filtros descartados na troca de UF). */
 const notice = ref('')
@@ -68,6 +71,7 @@ export function useExplorationState() {
     view.value = parsed.view
     selection.value = parsed.selecao && parsed.uf ? { numero: parsed.selecao, uf: parsed.uf } : null
     bounds.value = null
+    regions.value = []
     notice.value = ''
   }
 
@@ -88,9 +92,37 @@ export function useExplorationState() {
     uf.value = next
     selection.value = null
     bounds.value = null
-    notice.value = dropped.length
-      ? `Troca de UF: filtros dependentes descartados (${dropped.join(', ')}). Critérios independentes preservados.`
-      : ''
+    const parts: string[] = []
+    if (dropped.length) {
+      parts.push(`Troca de UF: filtros dependentes descartados (${dropped.join(', ')}). Critérios independentes preservados.`)
+    }
+    if (regions.value.length) {
+      regions.value = []
+      parts.push('Regiões de seleção descartadas na troca de UF.')
+    }
+    notice.value = parts.join(' ')
+  }
+
+  function addRegion(region: Region): boolean {
+    const result = addRegionToList(regions.value, region)
+    if (!result.ok) {
+      notice.value = result.message
+      return false
+    }
+    regions.value = result.list
+    return true
+  }
+
+  function removeRegion(id: string) {
+    regions.value = regions.value.filter(r => r.id !== id)
+  }
+
+  function clearRegions() {
+    regions.value = []
+  }
+
+  function replaceRegions(next: Region[]) {
+    regions.value = next.slice(0, 5)
   }
 
   function select(numero: string, ufSel: string) {
@@ -160,9 +192,10 @@ export function useExplorationState() {
   }
 
   return {
-    uf, filtros, modo, view, selection, bounds, autoUpdate, notice, returnTo, compare,
+    uf, filtros, modo, view, selection, bounds, autoUpdate, notice, returnTo, compare, regions,
     initFromQuery, toQuery, setUf, select, clearSelection,
     toggleCompare, clearCompare, isCompared,
+    addRegion, removeRegion, clearRegions, replaceRegions,
     setModo, setView, setAutoUpdate, captureReturn, readReturn, clearReturn,
   }
 }

@@ -61,7 +61,7 @@ export interface ColetaExecucao {
 }
 
 /** Etapa 0c · Explorer: modos de exploração (métrica visual, legenda e resumo). */
-export type MapMode = 'oportunidades' | 'descontos'
+export type MapMode = 'oportunidades' | 'descontos' | 'preco-m2' | 'concentracao'
 export type ExplorationView = 'mapa' | 'lista'
 
 export interface ResumoUf {
