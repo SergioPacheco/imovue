@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
-import { runInNewContext } from 'vm'
 import { fileURLToPath } from 'url'
 import {
   SITE_NAME,
@@ -49,10 +48,36 @@ function formatDate(value) {
 }
 
 function loadArticles() {
-  const source = readFileSync(resolve(SOURCE_DIR, 'data/articles.ts'), 'utf8')
-  const match = source.match(/export const articles:\s*Article\[\]\s*=\s*(\[[\s\S]*?\])\s*\n\n\/\/ Ordem/)
-  if (!match) throw new Error('Não foi possível ler os metadados dos guias.')
-  return runInNewContext(`(${match[1]})`)
+  // Etapa 3: fonte única validada (gerada no prebuild). Sem regex no .ts aqui.
+  const file = resolve(FRONTEND_DIR, 'src/generated/editorial-catalog.json')
+  if (!existsSync(file)) throw new Error('Catálogo editorial ausente. Rode `npm run editorial:build`.')
+  return JSON.parse(readFileSync(file, 'utf8')).articles
+}
+
+/** Representação estática dos blocos regionais (dados da coleta; app monta o componente vivo). */
+function renderRegionStatic(uf, block, catalog) {
+  const state = catalog.states.find(item => item.uf === uf)
+  if (!state) return ''
+  if (block === 'cities') {
+    const top = state.cities.filter(city => city.items.length >= 3).slice(0, 8)
+    return `<h2>Onde estão os imóveis</h2>`
+      + (top.length
+        ? `<ol>${top.map(city => `<li><strong>${escapeHtml(city.city)}</strong> — ${formatNumber(city.items.length)} imóveis (<a href="/estado/${uf.toLowerCase()}/${city.slug}">ver cidade</a>)</li>`).join('')}</ol>`
+        : `<p>Sem cidades com oferta mínima no momento.</p>`)
+  }
+  return `<h2>Panorama: ${escapeHtml(state.name)}</h2>`
+    + `<p>${escapeHtml(state.name)} tem <strong>${formatNumber(state.stats.total)} imóveis</strong> da Caixa no catálogo atual.</p>`
+    + `<table><thead><tr><th>Indicador</th><th>Valor</th></tr></thead><tbody>`
+    + `<tr><td>Total de imóveis</td><td>${formatNumber(state.stats.total)}</td></tr>`
+    + `<tr><td>Preço médio</td><td>${formatCurrency(state.stats.averagePrice)}</td></tr>`
+    + `<tr><td>Maior desconto</td><td>${formatPercent(state.stats.maxDiscount) || 'não informado'}</td></tr>`
+    + `</tbody></table>`
+    + `<p><a href="/mapa?uf=${uf}">Explorar ${escapeHtml(uf)} no mapa</a> · <a href="/estado/${uf.toLowerCase()}">Página de ${escapeHtml(state.name)}</a></p>`
+}
+
+function hydrateRegionPlaceholders(html, catalog) {
+  return html.replace(/<div class="md-region" data-uf="([A-Z]{2})" data-block="(panorama|cities)"><\/div>/g,
+    (_, uf, block) => renderRegionStatic(uf, block, catalog))
 }
 
 function validDiscount(value) {
@@ -245,13 +270,17 @@ function renderGuidesIndexBody(articles) {
 }
 
 function renderGuideBody(article, catalog) {
+  const body = article.content?.kind === 'markdown'
+    ? hydrateRegionPlaceholders(article.content.html, catalog)
+    : staticGuideContent(article, catalog)
   return `<main class="seo-static-page">
     <nav aria-label="Breadcrumb"><a href="/">Início</a> / <a href="/guias">Guias</a> / <span>${escapeHtml(article.category)}</span></nav>
     <h1>${escapeHtml(article.title)}</h1>
     <p>${escapeHtml(article.description)}</p>
     <p>Por ${escapeHtml(article.author)} · Atualizado em ${formatDate(article.dateModified)}</p>
-    <article>${staticGuideContent(article, catalog)}</article>
+    <article>${body}</article>
     ${article.faq?.length ? `<section><h2>Perguntas frequentes</h2><dl>${article.faq.map(item => `<div><dt>${escapeHtml(item.question)}</dt><dd>${escapeHtml(item.answer)}</dd></div>`).join('')}</dl></section>` : ''}
+    ${article.sourceUrls?.length ? `<p>Fontes: ${article.sourceUrls.map(url => `<a href="${escapeHtml(url)}">${escapeHtml(url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(' · ')}</p>` : ''}
     <p><a href="/guias">Ver todos os guias</a></p>
   </main>`
 }

@@ -20,6 +20,24 @@
       </router-link>
     </div>
     <p class="text-xs text-gray-400 mt-6">Moradia, aluguel, TIR anualizada e análise documental ficam para avaliação posterior, com contrato próprio.</p>
+
+    <section class="mt-8" aria-label="Guias relacionados">
+      <h2 class="text-lg font-bold text-gray-900 mb-3">Guias relacionados</h2>
+      <div class="grid sm:grid-cols-3 gap-3 text-sm">
+        <router-link to="/guias/como-funciona-financiamento" class="block p-3 rounded-lg border border-gray-200 hover:border-brand-200 transition-all">
+          <div class="font-medium text-gray-900">Como funciona o financiamento</div>
+          <div class="text-xs text-gray-500 mt-0.5">→ Simulador de financiamento</div>
+        </router-link>
+        <router-link to="/guias/custo-total-compra" class="block p-3 rounded-lg border border-gray-200 hover:border-brand-200 transition-all">
+          <div class="font-medium text-gray-900">Custo total de compra</div>
+          <div class="text-xs text-gray-500 mt-0.5">→ Custo total de aquisição</div>
+        </router-link>
+        <router-link to="/guias/vale-a-pena-comprar-imovel-caixa" class="block p-3 rounded-lg border border-gray-200 hover:border-brand-200 transition-all">
+          <div class="font-medium text-gray-900">Vale a pena?</div>
+          <div class="text-xs text-gray-500 mt-0.5">→ Viabilidade de revenda</div>
+        </router-link>
+      </div>
+    </section>
   </div>
 </template>
 

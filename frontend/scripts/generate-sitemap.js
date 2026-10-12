@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { dirname, resolve } from 'path'
-import { runInNewContext } from 'vm'
 import { fileURLToPath } from 'url'
 import { slugify } from '../src/seo/seo.js'
 import { selectPrerenderProperties } from './property-prerender-policy.js'
@@ -35,10 +34,10 @@ function sitemapIndex(files) {
 }
 
 function loadArticles() {
-  const source = readFileSync(resolve(FRONTEND_DIR, 'src/data/articles.ts'), 'utf8')
-  const match = source.match(/export const articles:\s*Article\[\]\s*=\s*(\[[\s\S]*?\])\s*\n\n\/\/ Ordem/)
-  if (!match) throw new Error('Não foi possível ler os metadados dos guias.')
-  return runInNewContext(`(${match[1]})`)
+  // Etapa 3: fonte única validada (gerada no prebuild). Sem regex no .ts aqui.
+  const file = resolve(FRONTEND_DIR, 'src/generated/editorial-catalog.json')
+  if (!existsSync(file)) throw new Error('Catálogo editorial ausente. Rode `npm run editorial:build`.')
+  return JSON.parse(readFileSync(file, 'utf8')).articles
 }
 
 function loadCatalog() {

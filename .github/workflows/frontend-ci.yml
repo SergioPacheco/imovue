@@ -35,6 +35,9 @@ jobs:
       - name: Testes (descoberta automática em tests/*.test.mjs)
         run: npm test
 
+      - name: Catálogo editorial (fontes válidas, gerado em dia)
+        run: npm run editorial:check
+
       - name: Checagem de tipos
         run: npm run typecheck
 

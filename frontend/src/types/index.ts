@@ -95,3 +95,36 @@ export interface DatasetMeta {
   total: number
   ufs: number
 }
+
+/** Etapa 3 · catálogo editorial validado (`src/generated/editorial-catalog.json`). */
+export interface EditorialFaq {
+  question: string
+  answer: string
+}
+
+export interface EditorialArticle {
+  slug: string
+  title: string
+  description: string
+  category: string
+  tags: string[]
+  author: string
+  datePublished: string
+  dateModified: string
+  reviewedAt?: string
+  reviewer?: string
+  sourceUrls: string[]
+  relatedTools: string[]
+  related: string[]
+  faq: EditorialFaq[]
+  content: { kind: 'vue' } | { kind: 'markdown'; html: string; directives: { uf: string; block: string }[] }
+}
+
+export interface EditorialCatalog {
+  schemaVersion: number
+  generatedAt: string
+  total: number
+  markdown: number
+  warnings: string[]
+  articles: EditorialArticle[]
+}

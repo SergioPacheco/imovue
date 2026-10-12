@@ -55,11 +55,14 @@
 </template>
 
 <script setup lang="ts">
-import { articles, getCategories } from '@/data/articles'
+import catalogData from '@/generated/editorial-catalog.json'
+import { categoryOrder } from '@/data/articles'
 import { useSeoHead, getGuidesIndexSeo } from '@/composables/useSeoHead'
+import type { EditorialCatalog } from '@/types'
 
-const categories = getCategories()
-const byCategory = (cat: string) => articles.filter(a => a.category === cat)
+const catalog = catalogData as EditorialCatalog
+const categories = categoryOrder.filter(c => catalog.articles.some(a => a.category === c))
+const byCategory = (cat: string) => catalog.articles.filter(a => a.category === cat)
 
 useSeoHead(getGuidesIndexSeo)
 </script>

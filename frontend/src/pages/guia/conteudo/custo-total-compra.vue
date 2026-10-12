@@ -23,7 +23,7 @@
     <p>Some <strong>20-30% ao preço anunciado</strong> para ter uma estimativa conservadora do custo total. Se o imóvel ainda compensa após esse cálculo, é uma oportunidade real.</p>
 
     <div class="bg-blue-50 border border-blue-100 rounded-xl p-5 not-prose mt-6">
-      <p class="text-sm text-blue-800"><strong>No Imovue:</strong> A seção "Análise Imovue" em cada imóvel já calcula automaticamente a estimativa de ITBI e cartório. Use como ponto de partida e ajuste com dados locais.</p>
+      <p class="text-sm text-blue-800"><strong>No Imovue:</strong> use a <router-link to="/ferramentas/custo-total" class="underline font-semibold">calculadora de custo total</router-link> para somar preço e despesas por estado de conhecimento — hipóteses editáveis, desconhecidos nunca zerados. A página de cada imóvel mostra o mesmo cálculo como ponto de partida.</p>
     </div>
   </div>
 </template>
