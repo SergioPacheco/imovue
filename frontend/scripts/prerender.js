@@ -417,8 +417,9 @@ function main() {
   }
 
   for (const [path, title, description] of [
-    ['/dashboard', 'Radar de Oportunidades', 'Radar de imóveis da CAIXA com score de oportunidade.'],
+    ['/dashboard', 'Radar de Oportunidades', 'Radar de imóveis da Caixa com score de oportunidade.'],
     ['/mapa', 'Mapa de Imóveis', 'Visualize imóveis da CAIXA no mapa interativo.'],
+    ['/comparar', 'Comparar Imóveis', 'Compare 2 ou 3 imóveis da CAIXA lado a lado.'],
     ['/favoritos', 'Favoritos', 'Seus imóveis favoritos salvos localmente.'],
   ]) {
     const seo = getNotFoundSeo(path)

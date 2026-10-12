@@ -37,11 +37,16 @@ export interface ReturnContext {
   query: Record<string, string>
 }
 
+/** Etapa 4 · PR 18. Conjunto de comparação (2–3 imóveis, referências preservadas). */
+export const COMPARE_MAX = 3
+
 const uf = ref('')
 const filtros = reactive<FiltrosImovel>({})
 const modo = ref<ExplorationMode>((stored(MODO_KEY) === 'descontos' ? 'descontos' : 'oportunidades'))
 const view = ref<ExplorationView>((stored(VIEW_KEY) === 'lista' ? 'lista' : 'mapa'))
 const selection = ref<Selection | null>(null)
+/** Imóveis marcados para comparação (máx. 3); volta ao mapa preserva o contexto. */
+const compare = ref<Selection[]>([])
 /** Recorte geográfico aplicado (viewport); distinto da câmera visível. */
 const bounds = ref<Bounds | null>(null)
 const autoUpdate = ref(stored(AUTO_KEY) !== 'off')
@@ -96,6 +101,28 @@ export function useExplorationState() {
     selection.value = null
   }
 
+  function toggleCompare(numero: string, ufSel: string): 'added' | 'removed' | 'full' {
+    const idx = compare.value.findIndex(c => c.numero === numero)
+    if (idx >= 0) {
+      compare.value = compare.value.filter(c => c.numero !== numero)
+      return 'removed'
+    }
+    if (compare.value.length >= COMPARE_MAX) {
+      notice.value = `Comparação limitada a ${COMPARE_MAX} imóveis. Remova um para adicionar outro.`
+      return 'full'
+    }
+    compare.value = [...compare.value, { numero, uf: ufSel }]
+    return 'added'
+  }
+
+  function clearCompare() {
+    compare.value = []
+  }
+
+  function isCompared(numero: string): boolean {
+    return compare.value.some(c => c.numero === numero)
+  }
+
   function setModo(next: MapMode) {
     modo.value = next as ExplorationMode
     persist(MODO_KEY, next)
@@ -133,8 +160,9 @@ export function useExplorationState() {
   }
 
   return {
-    uf, filtros, modo, view, selection, bounds, autoUpdate, notice, returnTo,
+    uf, filtros, modo, view, selection, bounds, autoUpdate, notice, returnTo, compare,
     initFromQuery, toQuery, setUf, select, clearSelection,
+    toggleCompare, clearCompare, isCompared,
     setModo, setView, setAutoUpdate, captureReturn, readReturn, clearReturn,
   }
 }

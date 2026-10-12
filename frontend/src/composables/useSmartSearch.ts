@@ -343,3 +343,29 @@ export function buildExplorationQuery(state: { uf: string; filtros: FiltrosImove
   if (state.selecao && /^[A-Za-z0-9-]{1,32}$/.test(state.selecao)) query.selecao = state.selecao
   return query
 }
+
+const CMP_ENTRY = /^([A-Z]{2}):([A-Za-z0-9-]{1,32})$/
+
+/** Etapa 4 · PR 18. Seleção de comparação pela URL (referências públicas validadas). */
+export function parseCompareQuery(query: Record<string, unknown>): { numero: string; uf: string }[] {
+  const raw = typeof query.cmp === 'string' ? query.cmp : ''
+  if (!raw.trim()) return []
+  const seen = new Set<string>()
+  const out: { numero: string; uf: string }[] = []
+  for (const part of raw.split(',')) {
+    const m = CMP_ENTRY.exec(part.trim())
+    if (!m || seen.has(m[2]) || out.length >= 3) continue
+    seen.add(m[2])
+    out.push({ uf: m[1], numero: m[2] })
+  }
+  return out
+}
+
+export function buildCompareQuery(items: { numero: string; uf: string }[]): Record<string, string> {
+  const clean = items
+    .filter(i => /^[A-Z]{2}$/.test(i.uf) && /^[A-Za-z0-9-]{1,32}$/.test(i.numero))
+    .filter((i, idx, arr) => arr.findIndex(o => o.numero === i.numero) === idx)
+    .slice(0, 3)
+  if (!clean.length) return {}
+  return { cmp: clean.map(i => `${i.uf}:${i.numero}`).join(',') }
+}

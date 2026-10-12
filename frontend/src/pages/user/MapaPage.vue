@@ -121,10 +121,10 @@
             <div v-if="!lista.length && !semPosicaoVisiveis.length" class="text-center py-10 text-sm text-gray-500">
               Nenhum imóvel para estes filtros. Ajuste os critérios ou limpe a área.
             </div>
-            <article v-for="im in lista" :key="im.numeroImovel">
-              <button @click="onSelect(im, 'lista')"
-                class="w-full text-left bg-white border rounded-xl p-3 hover:border-brand-300 transition-colors"
-                :class="isSelected(im) ? 'border-brand-500 ring-1 ring-brand-200' : 'border-gray-200'"
+            <article v-for="im in lista" :key="im.numeroImovel"
+              class="bg-white border rounded-xl p-3"
+              :class="isSelected(im) ? 'border-brand-500 ring-1 ring-brand-200' : 'border-gray-200'">
+              <button @click="onSelect(im, 'lista')" class="w-full text-left"
                 :aria-current="isSelected(im) ? 'true' : undefined">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-sm font-semibold text-gray-900">{{ im.tipoImovel || 'Imóvel' }} em {{ im.cidade }}</span>
@@ -134,6 +134,10 @@
                 <p class="text-xs text-gray-400 mt-0.5">{{ im.bairro }} — {{ im.uf }}</p>
                 <p class="text-sm font-bold text-gray-900 mt-1">R$ {{ (im.precoVenda ?? 0).toLocaleString('pt-BR') }}</p>
               </button>
+              <button @click="exp.toggleCompare(im.numeroImovel, im.uf)" :aria-pressed="exp.isCompared(im.numeroImovel)"
+                class="mt-1 text-[11px] font-semibold" :class="exp.isCompared(im.numeroImovel) ? 'text-brand-600' : 'text-gray-400 hover:text-brand-500'">
+                {{ exp.isCompared(im.numeroImovel) ? '✓ Na comparação' : '+ Comparar' }}
+              </button>
             </article>
             <button v-if="visiveis < filtradosOrdenados.length" @click="visiveis += 60"
               class="w-full text-center text-xs font-medium text-brand-500 hover:text-brand-600 py-2">
@@ -142,12 +146,16 @@
             <div v-if="semPosicaoVisiveis.length" class="pt-2">
               <h3 class="text-xs font-semibold text-gray-500 px-1 mb-1">Sem posição no mapa ({{ contagens.semPosicao }}) — presença na área não pode ser confirmada</h3>
               <div class="space-y-2">
-                <article v-for="im in semPosicaoVisiveis" :key="im.numeroImovel">
-                  <button @click="onSelect(im, 'lista')"
-                    class="w-full text-left bg-white border border-dashed border-gray-300 rounded-xl p-3 hover:border-brand-300"
-                    :class="isSelected(im) ? 'ring-1 ring-brand-200 border-brand-500' : ''">
+                <article v-for="im in semPosicaoVisiveis" :key="im.numeroImovel"
+                  class="bg-white border border-dashed rounded-xl p-3"
+                  :class="isSelected(im) ? 'ring-1 ring-brand-200 border-brand-500' : 'border-gray-300'">
+                  <button @click="onSelect(im, 'lista')" class="w-full text-left">
                     <span class="text-sm font-semibold text-gray-900">{{ im.tipoImovel || 'Imóvel' }} em {{ im.cidade }} — {{ im.bairro }}</span>
                     <p class="text-sm font-bold text-gray-900 mt-1">R$ {{ (im.precoVenda ?? 0).toLocaleString('pt-BR') }}</p>
+                  </button>
+                  <button @click="exp.toggleCompare(im.numeroImovel, im.uf)" :aria-pressed="exp.isCompared(im.numeroImovel)"
+                    class="mt-1 text-[11px] font-semibold" :class="exp.isCompared(im.numeroImovel) ? 'text-brand-600' : 'text-gray-400 hover:text-brand-500'">
+                    {{ exp.isCompared(im.numeroImovel) ? '✓ Na comparação' : '+ Comparar' }}
                   </button>
                 </article>
               </div>
@@ -170,8 +178,7 @@
           </p>
 
           <!-- Painel do imóvel selecionado -->
-          <div v-if="selecionado" ref="panelRef" tabindex="-1"
-            class="absolute z-20 bg-white border border-gray-200 shadow-xl rounded-xl p-4
+          <div v-if="selecionado" ref="panelRef" tabindex="-1"            class="absolute z-20 bg-white border border-gray-200 shadow-xl rounded-xl p-4
                    left-2 right-2 bottom-2 max-h-[55%] overflow-auto
                    sm:left-auto sm:right-3 sm:top-3 sm:bottom-auto sm:w-80 sm:max-h-[calc(100%-1.5rem)]" role="dialog" aria-label="Imóvel selecionado">
             <div class="flex items-start justify-between gap-2">
@@ -207,9 +214,23 @@
             <div class="mt-2">
               <router-link :to="`/ferramentas/viabilidade?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary w-full text-center text-xs">📊 Analisar viabilidade</router-link>
             </div>
+            <button @click="exp.toggleCompare(selecionado.numeroImovel, selecionado.uf)" :aria-pressed="exp.isCompared(selecionado.numeroImovel)"
+              class="mt-2 w-full text-center text-xs font-semibold rounded-lg border px-3 py-2"
+              :class="exp.isCompared(selecionado.numeroImovel) ? 'border-brand-500 text-brand-600 bg-brand-50' : 'border-gray-200 text-gray-500'">
+              {{ exp.isCompared(selecionado.numeroImovel) ? '✓ Na comparação' : '+ Comparar este imóvel' }}
+            </button>
           </div>
         </section>
       </div>
+    </div>
+
+    <!-- Barra de comparação -->
+    <div v-if="exp.compare.value.length" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-gray-900 text-white rounded-full shadow-xl px-4 py-2 flex items-center gap-3 no-print">
+      <span class="text-xs font-semibold">{{ exp.compare.value.length }}/3 na comparação</span>
+      <button @click="irComparar" :disabled="exp.compare.value.length < 2" class="text-xs font-bold bg-white text-gray-900 rounded-full px-3 py-1 disabled:opacity-50">
+        Comparar →
+      </button>
+      <button @click="exp.clearCompare()" class="text-xs text-gray-300 hover:text-white" aria-label="Limpar comparação">×</button>
     </div>
   </div>
 </template>
@@ -224,7 +245,7 @@ import { useFavoritos } from '@/composables/useFavoritos'
 import { dataService } from '@/services/dataService'
 import { trackEvent } from '@/services/analytics'
 import { filterProperties, sortProperties, filterByScoreMin } from '@/services/propertySearch'
-import { searchToQuery, describeSearch, parseExplorationQuery } from '@/composables/useSmartSearch'
+import { searchToQuery, describeSearch, parseExplorationQuery, buildCompareQuery } from '@/composables/useSmartSearch'
 import { calcScore, averagePrice } from '@/domain/score/score'
 import { MODE_META, pinMetric, scoreBand } from '@/domain/exploration/modes'
 import { splitByBounds, type Bounds } from '@/domain/exploration/viewport'
@@ -379,6 +400,11 @@ function fecharPainel() {
 
 function irDetalhe() {
   exp.captureReturn(route.path, exp.toQuery())
+}
+
+function irComparar() {
+  exp.captureReturn(route.path, exp.toQuery())
+  router.push({ path: '/comparar', query: buildCompareQuery(exp.compare.value) })
 }
 
 const financiamentoCta = computed(() => {

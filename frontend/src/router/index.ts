@@ -10,6 +10,7 @@ const router = createRouter({
     { path: '/imoveis', component: () => import('@/pages/user/ListagemPage.vue') },
     { path: '/imovel/:numero', component: () => import('@/pages/user/DetalhePage.vue'), props: true },
     { path: '/mapa', component: () => import('@/pages/user/MapaPage.vue'), meta: { noindex: true, noAds: true } },
+    { path: '/comparar', component: () => import('@/pages/user/ComparacaoPage.vue'), meta: { noindex: true, noAds: true } },
     { path: '/dashboard', component: () => import('@/pages/user/DashboardPage.vue'), meta: { noindex: true } },
     { path: '/favoritos', component: () => import('@/pages/user/FavoritosPage.vue'), meta: { noindex: true, noAds: true } },
 
