@@ -45,6 +45,25 @@ informado. Percentual registra taxa + base e reproduz o derivado
 (validação `ITEM_RATE_MISMATCH`). Subtotal = preço + conhecidos, com
 completude explícita. Juros/manutenção pertencem à Etapa 2.
 
+## Revenda (`investment-v1`)
+
+Calendário t = 0..k: compra, parcelas/despesas mensais, e em t = k a parcela
+do mês antes de venda/despesas/imposto/quitação (saldo posterior à parcela).
+Compõe os motores A/B sem recálculo nem dupla contagem (reforma/desocupação
+conhecidas na aquisição são erro `ACQUISITION_OVERLAP`: alocam-se aqui com mês).
+
+Métricas sobre desembolsos anteriores à saída (não capital máximo nem
+anualização): receita líquida, custo econômico, lucro = caixa (invariante em
+centavos), ROI no período, desembolso inicial, necessidade máxima de caixa,
+aporte de fechamento, margem e ponto de equilíbrio (teto; depende da hipótese
+tributária; null sem solução ou sem imposto). Denominador zero = indisponível.
+Desconhecidos = resultado parcial, sem aprovação. Cenários otimista/base/
+pessimista como cópias explícitas com diferenças exibidas; prejuízos visíveis.
+
+Relatório imprimível + JSON versionado opt-in (`imovue-viability-study`,
+limite 512 KiB, importação validada). Moradia, aluguel, TIR/XIRR,
+amortização extraordinária e PDF dedicado ficam para avaliação posterior.
+
 ## Contratos e versões
 
 - DTOs em `domain/financing/types.ts` e `domain/acquisition/`; `schemaVersion: 1`
