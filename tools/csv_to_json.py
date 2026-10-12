@@ -30,9 +30,11 @@ from data_contract import (  # noqa: E402
 )
 from validate_data import validar_diretorio  # noqa: E402
 from build_summaries import build as build_resumo  # noqa: E402
+from history import record as record_history  # noqa: E402
 
 INPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "listas")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend", "public", "data")
+HISTORY_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "history")
 STAGING_DIR = os.path.join(OUTPUT_DIR, ".staging")
 
 
@@ -420,6 +422,15 @@ def run():
         erros = validar_diretorio(STAGING_DIR)
         if erros:
             raise PublicacaoBloqueada("validação do staging reprovou:\n  • " + "\n  • ".join(erros))
+
+        # Histórico durável (Etapa 0b): só coletas aceitas geram observações.
+        # Falha aqui também bloqueia a promoção.
+        try:
+            hist = record_history(STAGING_DIR, HISTORY_DIR, collection_id)
+        except Exception as e:
+            raise PublicacaoBloqueada(f"histórico rejeitado — {e}")
+        print(f"📚 histórico: {hist['collectionId']} — total {hist['total']}"
+              + ("" if hist.get("idempotent") else f" (+{hist['new']} −{hist['removed']} ~{hist['changed']})"))
 
         for filename in sorted(os.listdir(STAGING_DIR)):
             os.replace(os.path.join(STAGING_DIR, filename), os.path.join(OUTPUT_DIR, filename))

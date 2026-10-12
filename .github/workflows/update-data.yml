@@ -40,6 +40,7 @@ jobs:
           # Os CSVs brutos em data/listas/ são ignorados de propósito.
           # Só os JSONs entram aqui; a geocodificação roda desacoplada
           # em geocode.yml (1 job por UF) e commita lat/lng depois.
-          git add frontend/public/data/
+          # data/history/ entra junto: mesma coleta, mesmo commit.
+          git add frontend/public/data/ data/history/
           git diff --staged --quiet || git commit -m "chore(data): atualizar imóveis $(date +%Y-%m-%d)"
           git push

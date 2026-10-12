@@ -84,10 +84,24 @@ consistência manifest/meta/resumo × arquivos e cobertura (preço, coordenadas)
 Falha = commit/publicação abortados. `collectionId` ausente é aviso (dataset
 legado anterior à Etapa 0), não erro.
 
-## Histórico de preços (Etapa 0b, preparação)
+## Histórico de preços (Etapa 0b · PR 5 — implementado)
 
-A captura de observações duráveis (`collectionId`, `propertyId`, `observedAt`,
-`price`, `catalogPresence`, hash dos campos de negócio) começa assim que a
-coleta estiver confiável (PR 5), reutilizando `collectionId`/`schemaVersion`
-deste contrato. Hash de preço/modalidade não inclui lat/lng: enriquecimento
-geográfico nunca cria nova observação de preço.
+Cada coleta aceita gera observações em `data/history/` via `tools/history.py`
+(acoplado ao `csv_to_json.py`: só coletas aceitas entram; falha bloqueia tudo):
+
+- Observação: `collectionId`, `propertyId`, `uf`, `price`, `discount`,
+  `source: caixa-listas`, `sourceUpdatedAt: null` (a fonte não informa data por
+  registro; data de build/geocodificação nunca equivale à da fonte) e `hash`
+  dos campos de negócio (exclui lat/lng/`geo*`: geocodificar não cria observação).
+- `changes-{collectionId}.json`: delta compacto (`new`/`removed`/`changed` com
+  antes/depois). Ausência em coleta válida = **não observado nesta coleta**,
+  nunca **vendido**.
+- `checkpoint-{collectionId}.json`: snapshot completo no baseline e a cada 12
+  coleções. Reconstrução: checkpoint + replay (`load_items`).
+- `index.json`: coleções, contagens e retenção. Reexecução é idempotente
+  (verifica identidade, não duplica).
+- **Retenção:** deltas de 12 meses + checkpoints trimestrais; revisar quando
+  `data/history/` ultrapassar 50MB. Baseline: `coleta-legado-20261005T181615Z`
+  (17.887 observações, ~2,8MB).
+- A interface pública do histórico entra na Etapa 4; até lá, o histórico é
+  base de dados para simulações versionadas, sem concluir venda por ausência.
