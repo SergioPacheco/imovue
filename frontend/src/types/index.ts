@@ -96,6 +96,35 @@ export interface DatasetMeta {
   ufs: number
 }
 
+/** Etapa 4 · trilha pública de preços observados (somente coletas aceitas). */
+export interface HistoryObservation {
+  /** CollectionId da observação. */
+  c: string
+  price: number | null
+  discount: number | null
+}
+
+export interface HistoryTrail {
+  uf: string
+  firstSeen: string
+  lastSeen: string
+  seen: number
+  observations: HistoryObservation[]
+}
+
+export interface HistoryCollection {
+  c: string
+  t: string | null
+}
+
+export interface HistoryPublic {
+  schemaVersion: number
+  generatedAt: string
+  datasetRef: string | null
+  collections: HistoryCollection[]
+  properties: Record<string, HistoryTrail>
+}
+
 /** Etapa 3 · catálogo editorial validado (`src/generated/editorial-catalog.json`). */
 export interface EditorialFaq {
   question: string

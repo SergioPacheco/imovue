@@ -1,4 +1,4 @@
-import type { Imovel, FiltrosImovel, PageResponse, ResumoBrasil, DatasetMeta } from '@/types'
+import type { Imovel, FiltrosImovel, PageResponse, ResumoBrasil, DatasetMeta, HistoryPublic } from '@/types'
 import { filterProperties as applyFilters, sortProperties as applySort, filterByScoreMin } from './propertySearch'
 import { getFinancingStatus } from '@/domain/property/knowledge'
 import { getOccupancy } from './propertySearch'
@@ -13,6 +13,7 @@ let manifest: ManifestEntry[] | null = null
 let bairroStats: EstatisticasBairros | null = null
 let resumoBrasil: ResumoBrasil | null = null
 let datasetMeta: DatasetMeta | null = null
+let historico: HistoryPublic | null = null
 let manifestRequest: Promise<ManifestEntry[]> | null = null
 let bairroStatsRequest: Promise<EstatisticasBairros> | null = null
 let resumoRequest: Promise<ResumoBrasil | null> | null = null
@@ -105,6 +106,20 @@ export const dataService = {
       } finally { resumoRequest = null }
     })()
     return resumoRequest
+  },
+
+  /** Trilha pública de preços (Etapa 4): somente observações aceitas. */
+  async getHistorico(): Promise<HistoryPublic | null> {
+    if (historico) return historico
+    try {
+      const res = await fetch('/data/historico.json')
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      historico = await res.json()
+      return historico
+    } catch (e) {
+      console.error('Erro ao carregar histórico:', e)
+      return null
+    }
   },
 
   /** Metadados da coleta aceita (idade real, collectionId). */

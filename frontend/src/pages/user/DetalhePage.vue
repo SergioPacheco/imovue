@@ -102,6 +102,36 @@
             </div>
           </div>
 
+          <!-- Histórico de preço observado -->
+          <div v-if="trailSummary" class="bg-white rounded-xl border border-gray-200 p-5">
+            <h2 class="font-semibold text-gray-900 mb-2">Histórico de preço observado</h2>
+            <p class="text-xs text-gray-500 mb-3">
+              Observado em {{ trailSummary.seen }} de {{ trailSummary.totalCollections }} coleta(s),
+              de {{ formatObservedDate(trailSummary.firstDate) }} a {{ formatObservedDate(trailSummary.lastDate) }}.
+              Somente coletas aceitas; sem histórico anterior inventado.
+            </p>
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-gray-400 text-left">
+                  <th class="py-1 font-medium">Coleta</th>
+                  <th class="py-1 font-medium text-right">Preço</th>
+                  <th class="py-1 font-medium text-right">Desconto</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="o in trailSummary.observations" :key="o.collectionId" class="border-t border-gray-100">
+                  <td class="py-1.5">{{ formatObservedDate(o.observedAt) }}</td>
+                  <td class="py-1.5 text-right font-medium">{{ o.price != null ? 'R$ ' + o.price.toLocaleString('pt-BR') : '—' }}</td>
+                  <td class="py-1.5 text-right">{{ o.discount != null ? o.discount.toFixed(1) + '%' : '—' }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-if="trailSummary.gaps.length" class="text-xs text-amber-700 mt-2">
+              Não observado em {{ trailSummary.gaps[0].missing.length }} coleta(s) no período —
+              ausência não significa venda.
+            </p>
+          </div>
+
           <!-- Análise Imovue -->
           <div class="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
             <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">🔎 Análise Imovue</h2>
@@ -275,6 +305,13 @@
               <router-link :to="ferramentaUrl('viabilidade')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
                 📊 Analisar viabilidade
               </router-link>
+              <button @click="alternarComparacao" class="btn-secondary w-full text-center block text-sm"
+                :class="naComparacao ? 'text-brand-600 border-brand-300 bg-brand-50' : ''" :aria-pressed="naComparacao">
+                {{ naComparacao ? '✓ Na comparação' : '⚖️ Comparar' }}
+              </button>
+              <router-link v-if="naComparacao" :to="{ path: '/comparar', query: compareQuery }" @click="irFerramenta" class="btn-primary w-full text-center block text-sm">
+                Comparar agora →
+              </router-link>
               <p class="text-[11px] text-gray-400">Cálculos educativos com dados conhecidos pré-preenchidos (editáveis).</p>
             </div>
             <div class="flex gap-2">
@@ -374,11 +411,13 @@ import PropertyImage from '@/components/PropertyImage.vue'
 import AffiliateCourseCard from '@/components/AffiliateCourseCard.vue'
 import { useFavoritos } from '@/composables/useFavoritos'
 import { useExplorationState, type ReturnContext } from '@/composables/useExplorationState'
+import { buildCompareQuery } from '@/composables/useSmartSearch'
 import { useSeoHead, getImovelSeo, getNotFoundSeo, SITE_URL } from '@/composables/useSeoHead'
 import { useCatalogoStore } from '@/stores/catalogo'
 import { dataService } from '@/services/dataService'
 import type { Imovel } from '@/types'
 import { getFinancingStatus, getFgtsStatus, getOccupancyStatus, isFinanciable as checkFinanciable, getGeoPrecision, geoPrecisionLabel } from '@/domain/property/knowledge'
+import { summarizeTrail, formatObservedDate, type TrailSummary } from '@/domain/property/priceHistory'
 import { computeAcquisition, defaultAcquisitionItems } from '@/domain/acquisition/acquisitionCosts'
 import { formatCents } from '@/utils/format'
 import { trackEvent } from '@/services/analytics'
@@ -426,6 +465,13 @@ function irFerramenta() {
   }
 }
 
+const naComparacao = computed(() => (imovel.value ? exp.isCompared(imovel.value.numeroImovel) : false))
+const compareQuery = computed(() => buildCompareQuery(exp.compare.value))
+
+function alternarComparacao() {
+  if (imovel.value) exp.toggleCompare(imovel.value.numeroImovel, imovel.value.uf)
+}
+
 function slugify(text: string) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 }
@@ -435,6 +481,7 @@ const loading = ref(true)
 const mapEl = ref<HTMLElement>()
 const fav = useFavoritos()
 const analise = ref<{ valorM2: number; medianaM2: number; ratio: number; classificacao: 'sub' | 'normal' | 'sobre' } | null>(null)
+const trailSummary = ref<TrailSummary | null>(null)
 
 const fmt = (v: number | null) => v ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '-'
 
@@ -573,6 +620,9 @@ onMounted(async () => {
       property_financing: imovel.value.financiamento,
     })
     analise.value = await dataService.getAnalisePreco(imovel.value)
+    const hist = await dataService.getHistorico()
+    const trail = hist?.properties[imovel.value.numeroImovel]
+    if (hist && trail) trailSummary.value = summarizeTrail(trail, hist.collections)
     const stats = await dataService.estatisticas(imovel.value.uf)
     score.value = dataService.calcScore(imovel.value, stats.precoMedio)
   }

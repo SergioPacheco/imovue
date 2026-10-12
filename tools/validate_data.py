@@ -125,6 +125,24 @@ def validar_diretorio(data_dir: str, uf_filter: str | None = None) -> list:
             if resumo.get("ufs") != len(manifest):
                 erros.append(f"resumo-brasil ufs={resumo.get('ufs')} diverge do manifest ({len(manifest)})")
 
+        historico_path = os.path.join(data_dir, "historico.json")
+        if os.path.exists(historico_path):
+            try:
+                with open(historico_path, encoding="utf-8") as f:
+                    historico = json.load(f)
+            except (json.JSONDecodeError, UnicodeDecodeError) as e:
+                erros.append(f"historico.json corrompido — {e}")
+                historico = None
+            if historico is not None:
+                colecoes = historico.get("collections", [])
+                if not colecoes:
+                    erros.append("historico.json sem coletas registradas")
+                if os.path.exists(meta_path):
+                    with open(meta_path, encoding="utf-8") as f:
+                        meta_check = json.load(f)
+                    if meta_check.get("collectionId") and historico.get("datasetRef") != meta_check.get("collectionId"):
+                        print(f"⚠️ historico datasetRef={historico.get('datasetRef')} diverge da coleta aceita ({meta_check.get('collectionId')})")
+
         print(f"ℹ️ cobertura: {total} imóveis, {sem_preco} sem preço, "
               f"{sem_coordenada} sem coordenadas (baseline {BASELINE_TOTAL} em {BASELINE_DATA})")
 

@@ -31,6 +31,7 @@ from data_contract import (  # noqa: E402
 from validate_data import validar_diretorio  # noqa: E402
 from build_summaries import build as build_resumo  # noqa: E402
 from history import record as record_history  # noqa: E402
+from build_history_public import build as build_historico_publico  # noqa: E402
 
 INPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "listas")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend", "public", "data")
@@ -431,6 +432,8 @@ def run():
             raise PublicacaoBloqueada(f"histórico rejeitado — {e}")
         print(f"📚 histórico: {hist['collectionId']} — total {hist['total']}"
               + ("" if hist.get("idempotent") else f" (+{hist['new']} −{hist['removed']} ~{hist['changed']})"))
+        build_historico_publico()
+        print("📚 historico.json público atualizado")
 
         for filename in sorted(os.listdir(STAGING_DIR)):
             os.replace(os.path.join(STAGING_DIR, filename), os.path.join(OUTPUT_DIR, filename))
