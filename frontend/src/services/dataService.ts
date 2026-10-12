@@ -1,5 +1,8 @@
 import type { Imovel, FiltrosImovel, PageResponse } from '@/types'
-import { filterProperties as applyFilters, sortProperties as applySort } from './propertySearch'
+import { filterProperties as applyFilters, sortProperties as applySort, filterByScoreMin } from './propertySearch'
+import { getFinancingStatus } from '@/domain/property/knowledge'
+import { getOccupancy } from './propertySearch'
+import { calcScore as calcScorePure, averagePrice } from '@/domain/score/score'
 
 interface ManifestEntry { uf: string; total: number; precoMedio: number; descontoMedio: number; maiorDesconto: number; financiaveis: number; altosDescontos: number }
 
@@ -90,15 +93,20 @@ export const dataService = {
   async listar(uf: string, filtros: FiltrosImovel, options: { strict?: boolean } = {}): Promise<PageResponse<Imovel>> {
     const all = await loadUf(uf, options.strict)
     const filtered = applyFilters(all, filtros)
-    const sorted = applySort(filtered, filtros.sort)
+    // Score mínimo usa a média da UF no dataset completo — o filtro de nota
+    // nunca muda a referência da nota.
+    const withScore = typeof filtros.scoreMin === 'number'
+      ? filterByScoreMin(filtered, im => calcScorePure(im, averagePrice(all)), filtros.scoreMin)
+      : filtered
+    const sorted = applySort(withScore, filtros.sort)
     const page = filtros.page ?? 0
     const size = filtros.size ?? 20
     const start = page * size
     const content = sorted.slice(start, start + size)
     return {
       content,
-      totalElements: filtered.length,
-      totalPages: Math.ceil(filtered.length / size),
+      totalElements: withScore.length,
+      totalPages: Math.ceil(withScore.length / size),
       number: page,
       size,
     }
@@ -149,15 +157,10 @@ export const dataService = {
   },
 
   calcScore(im: Imovel, precoMedio: number): number {
-    let score = 0
-    const desc = im.percentualDesconto ?? 0
-    if (desc > 0 && desc <= 100) score += Math.min(desc, 60) * 0.6  // max 36pts
-    if (im.financiamento === 'Sim') score += 20
-    if (im.modalidadeVenda?.includes('Direta') || im.modalidadeVenda?.includes('Online')) score += 10
-    if (im.precoVenda && im.precoVenda < precoMedio) score += 15
-    if (im.quartos && im.quartos >= 2) score += 5
-    if (im.vagas && im.vagas >= 1) score += 5
-    return Math.min(Math.round(score), 100)
+    // Contrato publicado: máximo 91, referência = média da UF no mesmo dataset.
+    // A implementação delega ao núcleo puro (`domain/score`); o total é
+    // numericamente idêntico ao cálculo anterior.
+    return calcScorePure(im, precoMedio)
   },
 
   async getAnalisePreco(im: Imovel): Promise<{ valorM2: number; medianaM2: number; ratio: number; classificacao: 'sub' | 'normal' | 'sobre' } | null> {
@@ -176,10 +179,17 @@ export const dataService = {
     const m = await loadManifest()
     let todos: Imovel[] = []
     const ufsToLoad = ufFilter ? [ufFilter] : m.map(e => e.uf)
+    const porUf = new Map<string, Imovel[]>()
     for (const uf of ufsToLoad) {
       const data = await loadUf(uf)
+      porUf.set(uf, data)
       todos = todos.concat(data)
     }
+    // Referência do Score: média da UF no mesmo dataset, calculada ANTES dos
+    // filtros de recorte. Filtros do radar nunca mudam a nota de um imóvel.
+    const mediaPorUf = new Map<string, number>(
+      [...porUf.entries()].map(([uf, items]) => [uf, averagePrice(items)]),
+    )
     if (cidadeFilter) {
       todos = todos.filter(i => i.cidade === cidadeFilter)
     }
@@ -191,11 +201,13 @@ export const dataService = {
     const precoMedio = precos.length ? precos.reduce((a, b) => a + b, 0) / precos.length : 0
     const descontos = todos.filter(i => (i.percentualDesconto ?? 0) > 0 && (i.percentualDesconto ?? 0) <= 100)
     const descontoMedio = descontos.length ? descontos.reduce((a, b) => a + (b.percentualDesconto ?? 0), 0) / descontos.length : 0
-    const financiaveis = todos.filter(i => i.financiamento === 'Sim')
+    const financiaveis = todos.filter(i => getFinancingStatus(i).status === 'yes')
+    const financiamentoNegado = todos.filter(i => getFinancingStatus(i).status === 'no')
+    const financiamentoDesconhecido = todos.length - financiaveis.length - financiamentoNegado.length
     const altosDescontos = descontos.filter(i => (i.percentualDesconto ?? 0) >= 30)
 
-    // Score para todos
-    const scored = todos.map(i => ({ ...i, score: this.calcScore(i, precoMedio) }))
+    // Score para todos — cada imóvel usa a média da SUA UF no mesmo dataset.
+    const scored = todos.map(i => ({ ...i, score: this.calcScore(i, mediaPorUf.get(i.uf) ?? 0) }))
     const topOportunidades = [...scored].sort((a, b) => b.score - a.score).slice(0, 10)
 
     // Ranking por estado
@@ -210,8 +222,10 @@ export const dataService = {
       .sort((a, b) => b.scoreMedio - a.scoreMedio)
       .slice(0, 10)
 
-    // Alertas
-    const altosDescontosOcupados = todos.filter(i => (i.percentualDesconto ?? 0) >= 30 && !i.descricao?.toLowerCase().includes('desocupad'))
+    // Alertas: ocupação confirmada usa a interpretação explícita do catálogo;
+    // desconhecido nunca conta como ocupado (nem como desocupado).
+    const altosDescontosOcupados = todos.filter(i => (i.percentualDesconto ?? 0) >= 30 && getOccupancy(i) === true)
+    const ocupacaoDesconhecida = todos.filter(i => getOccupancy(i) === null).length
     const scoreAlto = scored.filter(i => i.score >= 80)
 
     return {
@@ -228,7 +242,9 @@ export const dataService = {
       rankingEstados,
       alertas: {
         altosDescontosOcupados: altosDescontosOcupados.length,
-        naoFinanciaveis: todos.length - financiaveis.length,
+        naoFinanciaveis: financiamentoNegado.length,
+        financiamentoDesconhecido,
+        ocupacaoDesconhecida,
         scoreAlto: scoreAlto.length,
       },
     }

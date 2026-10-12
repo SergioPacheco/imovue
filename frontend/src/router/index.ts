@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { trackEvent } from '@/services/analytics'
+import { trackEvent, sanitizePagePath, sanitizePageLocation } from '@/services/analytics'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -63,11 +63,12 @@ router.afterEach((to, from) => {
     return
   }
   window.setTimeout(() => {
+    // Apenas caminho e origem+caminho: query/fragmento de cenário nunca entra na telemetria.
     trackEvent('imovue_virtual_page_view', {
-      page_path: to.fullPath,
-      page_location: `${window.location.origin}${to.fullPath}`,
+      page_path: sanitizePagePath(to.fullPath),
+      page_location: sanitizePageLocation(`${window.location.origin}${to.fullPath}`),
       page_title: document.title,
-      page_referrer: `${window.location.origin}${from.fullPath}`,
+      page_referrer: sanitizePageLocation(`${window.location.origin}${from.fullPath}`),
     })
   }, 0)
 })

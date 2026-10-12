@@ -1,27 +1,30 @@
 <template>
   <div>
     <h2>O que é o Score de Oportunidade</h2>
-    <p>O Score Imovue é uma nota de 0 a 100 que atribuímos a cada imóvel para ajudar na priorização. Ele <strong>não é uma recomendação de compra</strong> — é uma ferramenta para filtrar rapidamente milhares de imóveis e focar nos que merecem análise mais profunda.</p>
+    <p>O Score Imovue é uma nota de 0 a 91 que atribuímos a cada imóvel para ajudar na priorização. Ele <strong>não é uma recomendação de compra</strong> — é uma ferramenta para filtrar rapidamente milhares de imóveis e focar nos que merecem análise mais profunda.</p>
 
-    <h2>Como calculamos</h2>
-    <p>O score combina 5 fatores objetivos, cada um com peso proporcional à sua relevância para a maioria dos compradores:</p>
+    <h2>Como calculamos (versão score-v1-ufavg-max91)</h2>
+    <p>O score soma pontos de 6 critérios objetivos aplicados igualmente a todos os imóveis. A soma máxima é 91 pontos — a escala 0–100 não é usada:</p>
 
     <table>
-      <thead><tr><th>Fator</th><th>Peso</th><th>O que mede</th></tr></thead>
+      <thead><tr><th>Critério</th><th>Pontos</th><th>O que mede</th></tr></thead>
       <tbody>
-        <tr><td><strong>Desconto real</strong></td><td>30%</td><td>Percentual de desconto sobre avaliação — quanto maior, melhor o ponto de partida</td></tr>
-        <tr><td><strong>Financiabilidade</strong></td><td>25%</td><td>Se aceita financiamento e FGTS — amplia acessibilidade e liquidez futura</td></tr>
-        <tr><td><strong>Situação do imóvel</strong></td><td>20%</td><td>Desocupado pontua mais (menor risco), ocupado pontua menos</td></tr>
-        <tr><td><strong>Localização</strong></td><td>15%</td><td>Capital ou cidade com mais de 100 mil habitantes — indica demanda e liquidez</td></tr>
-        <tr><td><strong>Preço acessível</strong></td><td>10%</td><td>Imóveis dentro da faixa de maior demanda (até R$ 300 mil) têm mais compradores</td></tr>
+        <tr><td><strong>Desconto sobre avaliação</strong></td><td>até 36</td><td>Desconto × 0,6, limitado a 60% de desconto; descontos inválidos (negativos ou acima de 100%) não pontuam</td></tr>
+        <tr><td><strong>Aceita financiamento</strong></td><td>20</td><td>Se o campo "financiamento" = "Sim"; valor ausente ou diferente não é negativa, apenas não pontua</td></tr>
+        <tr><td><strong>Modalidade acessível</strong></td><td>10</td><td>Venda Direta ou Venda Online (menor concorrência)</td></tr>
+        <tr><td><strong>Preço abaixo da média da UF</strong></td><td>15</td><td>Preço inferior à média de preços válidos da UF do imóvel, calculada no mesmo dataset</td></tr>
+        <tr><td><strong>2+ quartos</strong></td><td>5</td><td>Imóvel com pelo menos 2 quartos</td></tr>
+        <tr><td><strong>1+ vaga</strong></td><td>5</td><td>Imóvel com pelo menos 1 vaga de garagem</td></tr>
       </tbody>
     </table>
+
+    <p>A referência do fator preço é a média da UF no mesmo dataset, compartilhada entre radar e detalhe: <strong>filtros aplicados na tela não mudam a nota</strong>. Ocupação não é um fator direto no score, mas aparece como alerta na análise individual do imóvel. A metodologia completa está em <a href="/metodologia">/metodologia</a>.</p>
 
     <h2>O que cada faixa significa</h2>
     <table>
       <thead><tr><th>Score</th><th>Interpretação</th></tr></thead>
       <tbody>
-        <tr><td><strong>80–100</strong></td><td>Oportunidade forte — desconto relevante, baixo risco, alta liquidez potencial. Analise com prioridade.</td></tr>
+        <tr><td><strong>80–91</strong></td><td>Oportunidade forte — desconto relevante, baixo risco, alta liquidez potencial. Analise com prioridade.</td></tr>
         <tr><td><strong>60–79</strong></td><td>Boa oportunidade — tem pontos positivos mas algum fator de atenção (ocupado, sem financiamento ou cidade menor)</td></tr>
         <tr><td><strong>40–59</strong></td><td>Oportunidade moderada — pode valer para perfis específicos (investidor experiente, conhece a região)</td></tr>
         <tr><td><strong>0–39</strong></td><td>Baixa prioridade — desconto insuficiente ou muitos fatores de risco combinados</td></tr>

@@ -118,7 +118,7 @@
           </p>
           <p>
             Entre as modalidades disponíveis estão Venda Direta Online, Venda Online (Licitação) e Licitação Aberta.
-            <span v-if="stats.financiaveis > 0">{{ stats.financiaveis }} imóveis aceitam financiamento pela CAIXA, incluindo uso de FGTS quando aplicável.</span>
+            <span v-if="stats.financiaveis > 0">{{ stats.financiaveis }} imóveis aceitam financiamento pela CAIXA. O uso de FGTS não é confirmado nos dados — verifique as condições no edital de cada imóvel.</span>
           </p>
           <p>
             Os dados são atualizados semanalmente a partir das listas oficiais da CAIXA. Para mais informações sobre como funciona

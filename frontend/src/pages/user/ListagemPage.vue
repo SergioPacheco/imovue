@@ -215,7 +215,7 @@ let debounceTimer: ReturnType<typeof setTimeout> | undefined
 
 const semContagem = (value: string) => value.replace(/ \(\d+\)$/, '')
 const chipKeys: (keyof FiltrosImovel)[] = ['cidade', 'bairro', 'tipoImovel', 'modalidade', 'financiamento',
-  'precoMin', 'precoMax', 'descontoMin', 'quartosMin', 'quartosMax', 'vagasMin', 'ocupado', 'sort']
+  'precoMin', 'precoMax', 'descontoMin', 'quartosMin', 'quartosMax', 'vagasMin', 'ocupado', 'scoreMin', 'sort']
 const chips = computed(() => chipKeys.filter(key => filtros[key] != null && filtros[key] !== '')
   .map(key => ({ key, label: describeSearch({ [key]: filtros[key] }, null) })))
 
@@ -353,7 +353,7 @@ async function aplicarBusca(result: SmartSearchResult, query: string) {
   } catch {
     erro.value = 'Não foi possível carregar os imóveis. Tente novamente.'
   } finally { syncing = false }
-  trackEvent('imovue_search', { search_term: query, search_description: describeSearch(filtros, estado.value.uf), search_uf: estado.value.uf })
+  trackEvent('imovue_search', { search_description: describeSearch(filtros, estado.value.uf), search_uf: estado.value.uf })
   await syncUrl()
   await buscar()
 }

@@ -253,7 +253,6 @@ async function selecionar(uf: string) {
 
 function onSmartSearch(result: SmartSearchResult, query: string) {
   trackEvent('imovue_search', {
-    search_term: query,
     search_description: result.descricao,
     search_uf: result.uf,
     search_city: result.filtros.cidade,

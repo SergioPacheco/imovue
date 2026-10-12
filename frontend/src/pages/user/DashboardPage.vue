@@ -79,7 +79,7 @@
                 </div>
                 <p class="text-xs text-gray-400 mt-0.5">{{ im.bairro }} — {{ im.uf }}</p>
                 <div class="flex items-center gap-3 mt-1.5 flex-wrap">
-                  <span class="text-xs font-bold px-2 py-0.5 rounded" :class="scoreClass(im.score)">{{ im.score }}/100 · {{ scoreLabel(im.score) }}</span>
+                  <span class="text-xs font-bold px-2 py-0.5 rounded" :class="scoreClass(im.score)">{{ im.score }}/91 · {{ scoreLabel(im.score) }}</span>
                   <span class="text-xs font-medium text-green-700">{{ (im.percentualDesconto ?? 0).toFixed(0) }}% desconto</span>
                   <span class="text-xs font-medium text-gray-700">R$ {{ ((im.precoVenda ?? 0) / 1000).toFixed(0) }}k</span>
                 </div>
@@ -100,7 +100,7 @@
               <p class="text-xs text-gray-500 mt-0.5">Oportunidades fortes para análise imediata</p>
             </router-link>
             <router-link to="/imoveis?descontoMin=30" class="block p-3 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition-colors">
-              <div class="text-sm font-medium text-gray-900">⚠️ {{ data.alertas.altosDescontosOcupados.toLocaleString() }} com desconto alto, mas ocupados</div>
+              <div class="text-sm font-medium text-gray-900">⚠️ {{ data.alertas.altosDescontosOcupados.toLocaleString() }} com desconto alto e ocupação confirmada</div>
               <p class="text-xs text-gray-500 mt-0.5">Desconto atrativo porém com risco de ocupação</p>
             </router-link>
             <router-link to="/imoveis?financiamento=Sim" class="block p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
@@ -108,6 +108,9 @@
               <p class="text-xs text-gray-500 mt-0.5">Ideal para quem precisa de crédito</p>
             </router-link>
           </div>
+          <p v-if="data.alertas.financiamentoDesconhecido > 0 || data.alertas.ocupacaoDesconhecida > 0" class="text-xs text-gray-400 mt-3">
+            Dados sem confirmação neste recorte: {{ data.alertas.financiamentoDesconhecido.toLocaleString() }} sem informação de financiamento e {{ data.alertas.ocupacaoDesconhecida.toLocaleString() }} sem ocupação informada — desconhecido não conta como negativa. Confirme no edital oficial.
+          </p>
       </div>
 
       <!-- Explorar por objetivo -->
@@ -165,7 +168,7 @@ interface DashboardData {
   resumo: { total: number; maiorDesconto: number; descontoMedio: number; financiaveis: number; altosDescontos: number; precoMedio: number; scoreMedio: number }
   topOportunidades: (Imovel & { score: number })[]
   rankingEstados: { uf: string; total: number; scoreMedio: number }[]
-  alertas: { altosDescontosOcupados: number; naoFinanciaveis: number; scoreAlto: number }
+  alertas: { altosDescontosOcupados: number; naoFinanciaveis: number; financiamentoDesconhecido: number; ocupacaoDesconhecida: number; scoreAlto: number }
 }
 
 const router = useRouter()

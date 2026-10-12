@@ -12,20 +12,23 @@
     <p>Os dados brutos são normalizados (padronização de endereços, tipos e modalidades), geocodificados (adição de coordenadas geográficas via tabela de municípios IBGE) e publicados como JSONs estáticos consumidos pelo frontend. Não há banco de dados com informações proprietárias.</p>
 
     <h2>O Score Imovue</h2>
-    <p>O Score é um indicador numérico de 0 a 100 que prioriza imóveis com características mais atrativas para análise. <strong>Não é uma recomendação de compra</strong> — é uma ferramenta de triagem.</p>
+    <p>O Score é um indicador numérico de 0 a 91 que prioriza imóveis com características mais atrativas para análise. <strong>Não é uma recomendação de compra</strong> — é uma ferramenta de triagem. A escala normalizada 0–100 não é usada; qualquer mudança de escala ou pesos entra com versão própria e avaliação dos efeitos em rankings e faixas.</p>
 
-    <h3>Composição do Score (máximo 100 pontos)</h3>
+    <h3>Composição do Score (máximo 91 pontos · versão score-v1-ufavg-max91)</h3>
     <table>
       <thead><tr><th>Critério</th><th>Pontuação</th><th>Detalhes</th></tr></thead>
       <tbody>
         <tr><td>Percentual de desconto</td><td>até 36 pts</td><td>Desconto × 0.6, limitado a 60% de desconto (máx 36 pts)</td></tr>
         <tr><td>Aceita financiamento</td><td>20 pts</td><td>Se o campo "financiamento" = "Sim"</td></tr>
         <tr><td>Modalidade favorável</td><td>10 pts</td><td>Venda Direta ou Venda Online (menor concorrência)</td></tr>
-        <tr><td>Preço abaixo da média</td><td>15 pts</td><td>Se o preço de venda for inferior ao ticket médio do estado</td></tr>
+        <tr><td>Preço abaixo da média</td><td>15 pts</td><td>Se o preço de venda for inferior à média de preços válidos da UF do imóvel, calculada no mesmo dataset</td></tr>
         <tr><td>2+ quartos</td><td>5 pts</td><td>Imóvel com pelo menos 2 quartos</td></tr>
         <tr><td>1+ vagas</td><td>5 pts</td><td>Imóvel com pelo menos 1 vaga de garagem</td></tr>
       </tbody>
     </table>
+
+    <h3>Referência estável da nota</h3>
+    <p>A referência do fator preço é a <strong>média de preços válidos da UF do imóvel no mesmo dataset</strong>, compartilhada entre radar e detalhe. Filtros aplicados na tela (cidade, tipo, ordenação) <strong>não mudam a nota</strong> de um imóvel: o mesmo imóvel tem o mesmo score no radar e no detalhe para o mesmo dataset.</p>
 
     <h3>Classificação por faixa</h3>
     <ul>

@@ -123,13 +123,14 @@
 
             <!-- Custo estimado de aquisição -->
             <div v-if="custoAquisicao" class="border border-gray-100 rounded-lg p-4">
-              <h3 class="text-sm font-semibold text-gray-900 mb-2">Custo estimado da aquisição</h3>
+              <h3 class="text-sm font-semibold text-gray-900 mb-2">Custo estimado da aquisição <span class="font-normal text-gray-400">(hipóteses editáveis)</span></h3>
               <dl class="space-y-1 text-sm">
                 <div class="flex justify-between"><dt class="text-gray-500">Valor do imóvel</dt><dd class="font-medium">R$ {{ fmt(imovel.precoVenda) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-gray-500">ITBI estimado (3%)</dt><dd class="font-medium">R$ {{ fmt(custoAquisicao.itbi) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-gray-500">Escritura e registro (~2%)</dt><dd class="font-medium">R$ {{ fmt(custoAquisicao.escritura) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-gray-500">ITBI — hipótese 3%</dt><dd class="font-medium">R$ {{ fmt(custoAquisicao.itbi) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-gray-500">Escritura e registro — hipótese ~2%</dt><dd class="font-medium">R$ {{ fmt(custoAquisicao.escritura) }}</dd></div>
                 <div class="flex justify-between border-t border-gray-100 pt-1 mt-1"><dt class="text-gray-700 font-semibold">Total estimado</dt><dd class="font-bold text-gray-900">R$ {{ fmt(custoAquisicao.total) }}</dd></div>
               </dl>
+              <p class="text-xs text-amber-700 mt-2">Os percentuais são hipóteses, não taxas oficiais: ITBI varia por município e cartório. Informe os valores reais do seu caso — a calculadora de custo total (Etapa 1) tornará cada item editável.</p>
             </div>
 
             <!-- Indicações -->
@@ -138,14 +139,14 @@
                 <span>🏦</span>
                 <div>
                   <div class="font-medium text-gray-900">Financiamento</div>
-                  <div class="text-gray-500">{{ imovel.financiamento === 'Sim' ? 'Aceita financiamento habitacional' : 'Não aceita financiamento — pagamento à vista ou conforme edital' }}</div>
+                  <div class="text-gray-500">{{ financingLabel }}</div>
                 </div>
               </div>
               <div class="flex items-start gap-2 p-3 rounded-lg bg-gray-50">
                 <span>💰</span>
                 <div>
                   <div class="font-medium text-gray-900">Uso de FGTS</div>
-                  <div class="text-gray-500">{{ imovel.financiamento === 'Sim' ? 'Possível (consultar edital para condições)' : 'Não permitido nesta modalidade' }}</div>
+                  <div class="text-gray-500">{{ fgtsLabel }}</div>
                 </div>
               </div>
               <div class="flex items-start gap-2 p-3 rounded-lg bg-gray-50">
@@ -166,11 +167,11 @@
 
             <!-- Score -->
             <div v-if="score > 0" class="border border-gray-100 rounded-lg p-4">
-              <h3 class="text-sm font-semibold text-gray-900 mb-2">Score Imovue: {{ score }}/100</h3>
+              <h3 class="text-sm font-semibold text-gray-900 mb-2">Score Imovue: {{ score }}/91</h3>
               <div class="w-full bg-gray-200 rounded-full h-2 mb-2">
-                <div class="h-2 rounded-full" :class="score >= 80 ? 'bg-green-500' : score >= 60 ? 'bg-blue-500' : score >= 40 ? 'bg-yellow-500' : 'bg-gray-400'" :style="{ width: score + '%' }"></div>
+                <div class="h-2 rounded-full" :class="score >= 80 ? 'bg-green-500' : score >= 60 ? 'bg-blue-500' : score >= 40 ? 'bg-yellow-500' : 'bg-gray-400'" :style="{ width: (score / 91 * 100) + '%' }"></div>
               </div>
-              <p class="text-xs text-gray-500">O score considera desconto, financiamento, modalidade e características do imóvel. <router-link to="/metodologia" class="text-brand-500 hover:underline">Entenda a metodologia →</router-link></p>
+              <p class="text-xs text-gray-500">Nota de triagem (máx. 91) calculada com a média da UF no mesmo dataset; filtros não alteram a nota. Não é recomendação de compra. <router-link to="/metodologia" class="text-brand-500 hover:underline">Entenda a metodologia →</router-link></p>
             </div>
 
             <!-- Checklist -->
@@ -182,7 +183,7 @@
                 <li>☐ Confirmar situação de ocupação</li>
                 <li>☐ Calcular custos totais (ITBI + cartório + eventuais débitos)</li>
                 <li>☐ Consultar débitos de IPTU e condomínio</li>
-                <li v-if="imovel.financiamento === 'Sim'">☐ Obter pré-aprovação de crédito</li>
+                <li v-if="isFinanciable">☐ Obter pré-aprovação de crédito</li>
                 <li>☐ Visitar o imóvel externamente</li>
                 <li>☐ Consultar profissional jurídico</li>
               </ul>
@@ -226,6 +227,7 @@
           <!-- Mapa -->
           <div v-if="imovel.lat && imovel.lng" class="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div ref="mapEl" class="h-64 w-full"></div>
+            <p class="text-xs text-gray-400 px-4 py-2 border-t border-gray-100">📍 {{ geoLabel }} — a posição não comprova o endereço exato nem autoriza visita.</p>
           </div>
         </div>
 
@@ -355,6 +357,8 @@ import { useSeoHead, getImovelSeo, getNotFoundSeo, SITE_URL } from '@/composable
 import { useCatalogoStore } from '@/stores/catalogo'
 import { dataService } from '@/services/dataService'
 import type { Imovel } from '@/types'
+import { getFinancingStatus, getFgtsStatus, getOccupancyStatus, isFinanciable as checkFinanciable, getGeoPrecision, geoPrecisionLabel } from '@/domain/property/knowledge'
+import { estimateCurrentAcquisition } from '@/domain/acquisition/currentEstimate'
 import { trackEvent } from '@/services/analytics'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -458,13 +462,12 @@ const precoM2 = computed(() => {
   return Math.round(imovel.value.precoVenda / area)
 })
 
-const custoAquisicao = computed(() => {
-  if (!imovel.value?.precoVenda) return null
-  const preco = imovel.value.precoVenda
-  const itbi = preco * 0.03
-  const escritura = preco * 0.02
-  return { itbi, escritura, total: preco + itbi + escritura }
-})
+const custoAquisicao = computed(() => estimateCurrentAcquisition(imovel.value?.precoVenda ?? null))
+
+const financingLabel = computed(() => imovel.value ? getFinancingStatus(imovel.value).label : '')
+const fgtsLabel = computed(() => getFgtsStatus().label)
+const isFinanciable = computed(() => (imovel.value ? checkFinanciable(imovel.value) : false))
+const geoLabel = computed(() => imovel.value ? geoPrecisionLabel(getGeoPrecision(imovel.value)) : '')
 
 const score = ref(0)
 
@@ -478,10 +481,8 @@ const modalidadeExplicacao = computed(() => {
 })
 
 const ocupacaoExplicacao = computed(() => {
-  const desc = imovel.value?.descricao?.toLowerCase() || ''
-  if (desc.includes('desocupad')) return 'Imóvel desocupado — posse imediata após registro'
-  if (desc.includes('ocupad')) return 'Imóvel ocupado — desocupação é responsabilidade do comprador (pode exigir ação judicial)'
-  return 'Situação não informada — verificar no edital oficial'
+  if (!imovel.value) return ''
+  return getOccupancyStatus(imovel.value).label
 })
 
 onMounted(async () => {

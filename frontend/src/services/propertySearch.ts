@@ -61,3 +61,17 @@ export function sortProperties(properties: Imovel[], sort?: string): Imovel[] {
 export function searchProperties(filters: FiltrosImovel, properties: Imovel[]): Imovel[] {
   return sortProperties(filterProperties(properties, filters), filters.sort)
 }
+
+/**
+ * Filtro de Score mínimo sobre notas já calculadas com a referência publicada
+ * (média da UF no mesmo dataset). Nunca recalcula a nota a partir do viewport
+ * ou do conjunto filtrado: recebe a função de nota pronta.
+ */
+export function filterByScoreMin(
+  properties: Imovel[],
+  scoreOf: (im: Imovel) => number,
+  min: number,
+): Imovel[] {
+  if (!Number.isFinite(min)) return properties
+  return properties.filter(im => scoreOf(im) >= min)
+}

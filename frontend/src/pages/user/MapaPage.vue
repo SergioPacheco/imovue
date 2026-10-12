@@ -32,6 +32,7 @@ import { useSeoHead } from '@/composables/useSeoHead'
 import { useCatalogoStore } from '@/stores/catalogo'
 import { dataService } from '@/services/dataService'
 import type { Imovel } from '@/types'
+import { escapeHtml } from '@/domain/property/knowledge'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster'
@@ -92,14 +93,16 @@ function renderMarkers() {
     })
 
     const marker = L.marker([im.lat!, im.lng!], { icon })
+    // Campos do catálogo nunca entram em HTML sem escape; link usa a rota canônica.
     marker.bindPopup(`
       <div style="min-width:180px">
-        <p style="margin:0;font-size:11px;color:#888">${im.cidade} / ${im.bairro}</p>
-        <p style="margin:2px 0;font-weight:bold;font-size:13px">${im.tipoImovel || 'Imóvel'}</p>
+        <p style="margin:0;font-size:11px;color:#888">${escapeHtml(im.cidade)} / ${escapeHtml(im.bairro)}</p>
+        <p style="margin:2px 0;font-weight:bold;font-size:13px">${escapeHtml(im.tipoImovel || 'Imóvel')}</p>
         <p style="margin:2px 0;font-weight:bold;color:#16a34a">R$ ${(im.precoVenda ?? 0).toLocaleString('pt-BR')}</p>
-        ${im.percentualDesconto ? `<p style="margin:2px 0;font-size:11px;color:#ea580c">-${im.percentualDesconto.toFixed(0)}% desconto</p>` : ''}
-        <p style="margin:2px 0;font-size:11px;color:#888">${im.endereco}</p>
-        <a href="/imoveis/${im.numeroImovel}" style="font-size:11px;color:#2563eb">Ver detalhes →</a>
+        ${im.percentualDesconto ? `<p style="margin:2px 0;font-size:11px;color:#ea580c">-${escapeHtml(im.percentualDesconto.toFixed(0))}% desconto</p>` : ''}
+        <p style="margin:2px 0;font-size:11px;color:#888">${escapeHtml(im.endereco)}</p>
+        <p style="margin:2px 0;font-size:10px;color:#aaa">📍 Localização aproximada — não comprova o endereço exato.</p>
+        <a href="/imovel/${escapeHtml(im.numeroImovel)}?uf=${escapeHtml(im.uf)}" style="font-size:11px;color:#2563eb">Ver detalhes →</a>
       </div>
     `)
     cluster.addLayer(marker)

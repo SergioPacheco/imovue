@@ -109,6 +109,7 @@ export function describeSearch(filters: FiltrosImovel, uf: string | null): strin
   if (filters.financiamento) parts.push(`Financiamento: ${filters.financiamento}`)
   if (typeof filters.ocupado === 'boolean') parts.push(filters.ocupado ? 'Somente ocupados confirmados' : 'Somente desocupados confirmados')
   if (filters.sort) parts.push(filters.sort === 'precoVenda,asc' ? 'Menor preço primeiro' : filters.sort === 'precoVenda,desc' ? 'Maior preço primeiro' : 'Maior desconto primeiro')
+  if (filters.scoreMin != null) parts.push(`Score mín: ${filters.scoreMin}`)
   return parts.length ? parts.join(' · ') : 'Nenhum filtro identificado'
 }
 
@@ -226,6 +227,12 @@ export function parseSmartSearch(text: string, cidadesDisponiveis: string[] = []
     if (value >= 0 && value <= 100) filtros.descontoMin = value
     else perguntas.push('O desconto deve estar entre 0% e 100%. Qual desconto mínimo deseja?')
   }
+  const score = t.match(/\bscore\s*(?:m[ií]n(?:imo)?|>=?)?\s*(\d+(?:[.,]\d+)?)/)
+  if (score) {
+    const value = Number(score[1].replace(',', '.'))
+    if (Number.isInteger(value) && value >= 0 && value <= 91) filtros.scoreMin = value
+    else perguntas.push('O score vai de 0 a 91 na escala publicada. Qual score mínimo deseja?')
+  }
   const bedrooms = t.match(new RegExp(`\\b(?:(ate|no maximo)\\s+)?${COUNTS}\\s*(?:quartos?|qtos?(?:\\(s\\))?|dormitorios?|dorm)\\b`))
   if (bedrooms) filtros[bedrooms[1] ? 'quartosMax' : 'quartosMin'] = NUMBER_WORDS[bedrooms[2]] ?? Number(bedrooms[2])
   const bedroomRange = t.match(new RegExp(`\\bentre\\s+${COUNTS}\\s+e\\s+${COUNTS}\\s+quartos?\\b`))
@@ -254,6 +261,7 @@ export function parseSmartSearch(text: string, cidadesDisponiveis: string[] = []
 
   if (/\b(?:remova|remover|retire|tirar|sem)\b.{0,25}\b(?:limite de preco|limite de valor|limite de investimento)\b/.test(t)) removerFiltros.push('precoMin', 'precoMax')
   if (/\b(?:remova|remover|retire|tirar|sem)\b.{0,20}\bdesconto minimo\b/.test(t)) removerFiltros.push('descontoMin')
+  if (/\b(?:remova|remover|retire|tirar|sem)\b.{0,20}\bscore\b/.test(t)) removerFiltros.push('scoreMin')
   const reset = /\b(?:limpar (?:a )?busca|limpar filtros|reiniciar|comecar de novo|zerar filtros)\b/.test(t)
   const recognized = !!uf || Object.keys(filtros).length > 0 || removerFiltros.length > 0 || perguntas.length > 0
   const intent = reset ? 'RESET_SEARCH' : removerFiltros.length || /\b(?:agora|somente|mostre|volte)\b/.test(t) ? 'REFINE_SEARCH' : recognized ? 'SEARCH_PROPERTY' : 'UNKNOWN'
@@ -261,7 +269,7 @@ export function parseSmartSearch(text: string, cidadesDisponiveis: string[] = []
 }
 
 const TEXT_FILTERS = ['cidade', 'bairro', 'tipoImovel', 'modalidade', 'financiamento'] as const
-const NUMBER_FILTERS = ['precoMin', 'precoMax', 'descontoMin', 'quartosMin', 'quartosMax', 'vagasMin'] as const
+const NUMBER_FILTERS = ['precoMin', 'precoMax', 'descontoMin', 'quartosMin', 'quartosMax', 'vagasMin', 'scoreMin'] as const
 const SORTS = ['', 'precoVenda,asc', 'precoVenda,desc', 'percentualDesconto,desc']
 
 /** Shared URL contract for the home, listing and chat result links. */
@@ -275,6 +283,7 @@ export function searchFromQuery(query: Record<string, unknown>): { uf: string | 
     if (typeof raw !== 'string' || !raw.trim()) continue
     const value = Number(raw)
     if (Number.isFinite(value) && value >= 0 && (key !== 'descontoMin' || value <= 100)
+      && (key !== 'scoreMin' || (Number.isInteger(value) && value <= 91))
       && (!['quartosMin', 'quartosMax', 'vagasMin'].includes(key) || Number.isInteger(value))) filtros[key] = value
   }
   if (query.ocupado === 'true' || query.ocupado === 'false') filtros.ocupado = query.ocupado === 'true'

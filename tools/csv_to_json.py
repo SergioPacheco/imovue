@@ -1,18 +1,43 @@
 """
 Converte CSVs da Caixa em JSONs estáticos para o frontend.
 Gera um arquivo por UF + manifest.json em frontend/public/data/
+
+Etapa 0 · PR 4: publicação em staging isolado com promoção atômica após
+validação. Coleta incompleta (UF ausente), CSV malformado ou variação anormal
+de volume BLOQUEIAM a promoção e preservam integralmente o último dataset
+aceito. Ver `docs/DADOS.md`.
 """
 
 import csv
 import json
+import math
 import os
 import re
+import shutil
 import statistics
 import sys
 from datetime import datetime, timezone
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from data_contract import (  # noqa: E402
+    BASELINE_DATA,
+    BASELINE_TOTAL,
+    SCHEMA_VERSION,
+    UFS_ESPERADAS,
+    VARIACAO_MINIMA_TOTAL,
+    encontrar_duplicadas,
+    validar_registro,
+)
+from validate_data import validar_diretorio  # noqa: E402
+from build_summaries import build as build_resumo  # noqa: E402
+
 INPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "listas")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend", "public", "data")
+STAGING_DIR = os.path.join(OUTPUT_DIR, ".staging")
+
+
+class PublicacaoBloqueada(Exception):
+    """Coleta rejeitada: staging descartado, dataset anterior preservado."""
 
 
 def parse_decimal(val: str):
@@ -125,7 +150,7 @@ def parse_csv(filepath: str, uf: str) -> list[dict]:
             break
 
     if header_idx is None:
-        return []
+        raise PublicacaoBloqueada(f"{uf}: cabeçalho não encontrado em {filepath} (CSV malformado)")
 
     reader = csv.reader(lines[header_idx:], delimiter=";")
     headers = next(reader)  # cabeçalho
@@ -203,7 +228,7 @@ def calcular_valor_m2(imovel: dict) -> float | None:
     return preco / area
 
 
-def gerar_estatisticas_bairros(todos_imoveis: dict[str, list[dict]]):
+def gerar_estatisticas_bairros(todos_imoveis: dict[str, list[dict]], out_dir: str = OUTPUT_DIR):
     """Gera estatisticas_bairros.json com mediana de valor/m² por cidade+bairro."""
     stats = {}
 
@@ -233,7 +258,7 @@ def gerar_estatisticas_bairros(todos_imoveis: dict[str, list[dict]]):
         if uf_stats:
             stats[uf] = uf_stats
 
-    out_path = os.path.join(OUTPUT_DIR, "estatisticas_bairros.json")
+    out_path = os.path.join(out_dir, "estatisticas_bairros.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(stats, f, ensure_ascii=False)
 
@@ -241,72 +266,175 @@ def gerar_estatisticas_bairros(todos_imoveis: dict[str, list[dict]]):
     print(f"\n📊 Estatísticas de bairro: {total_bairros} bairros com dados suficientes")
 
 
+def carregar_coordenadas_vigentes() -> dict:
+    """Carry-over: preserva lat/lng (+nível/origem) do dataset aceito por ID estável.
+
+    A regeneração semanal não apaga o enriquecimento geográfico; a geocodificação
+    diária preenche apenas o que falta. Mudanças de lat/lng nunca alteram preço,
+    presença ou disponibilidade (ver `geocode.py`).
+    """
+    coords = {}
+    for uf in UFS_ESPERADAS:
+        path = os.path.join(OUTPUT_DIR, f"{uf}.json")
+        if not os.path.exists(path):
+            continue
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        for im in data:
+            if not isinstance(im, dict):
+                continue
+            lat, lng = im.get("lat"), im.get("lng")
+            if isinstance(lat, (int, float)) and isinstance(lng, (int, float)):
+                if math.isfinite(lat) and math.isfinite(lng):
+                    coords[(uf, str(im.get("numeroImovel") or "").strip())] = {
+                        "lat": lat,
+                        "lng": lng,
+                        "geoNivel": im.get("geoNivel"),
+                        "geoOrigem": im.get("geoOrigem"),
+                        "geoAtualizadoEm": im.get("geoAtualizadoEm"),
+                    }
+    return coords
+
+
+def aplicar_carry_over(imoveis: list, uf: str, coords: dict) -> int:
+    reaproveitados = 0
+    for im in imoveis:
+        hit = coords.get((uf, str(im.get("numeroImovel") or "").strip()))
+        if hit:
+            im["lat"], im["lng"] = hit["lat"], hit["lng"]
+            for campo in ("geoNivel", "geoOrigem", "geoAtualizadoEm"):
+                if hit.get(campo) is not None:
+                    im[campo] = hit[campo]
+            reaproveitados += 1
+    return reaproveitados
+
+
 def run():
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    started = datetime.now(timezone.utc).replace(microsecond=0)
+    collection_id = started.strftime("coleta-%Y%m%dT%H%M%SZ")
 
     if not os.path.isdir(INPUT_DIR):
         print(f"❌ Diretório de CSVs não encontrado: {INPUT_DIR}")
         sys.exit(1)
 
-    manifest = []
-    total_geral = 0
-    todos_imoveis: dict[str, list[dict]] = {}
-
-    csvs = sorted([f for f in os.listdir(INPUT_DIR) if f.endswith(".csv")])
-    print(f"📊 Convertendo {len(csvs)} CSVs → JSON")
-    print("=" * 40)
-
-    for filename in csvs:
-        m = re.search(r"Lista_imoveis_(\w{2})\.csv", filename)
-        if not m:
+    # Política de publicação: exige as 27 UFs na mesma coleta. CSV ausente
+    # (download falhou) bloqueia a promoção; o dataset anterior é preservado.
+    csvs_por_uf = {}
+    for filename in sorted(os.listdir(INPUT_DIR)):
+        if not filename.endswith(".csv"):
             continue
+        m = re.search(r"Lista_imoveis_(\w{2})\.csv", filename)
+        if m:
+            csvs_por_uf[m.group(1)] = os.path.join(INPUT_DIR, filename)
+    ausentes = [uf for uf in UFS_ESPERADAS if uf not in csvs_por_uf]
+    if ausentes:
+        print(f"❌ Publicação BLOQUEADA — CSVs ausentes: {', '.join(ausentes)}")
+        print("   Dataset anterior preservado. Publicação parcial por UF exige contrato próprio.")
+        sys.exit(1)
 
-        uf = m.group(1)
-        filepath = os.path.join(INPUT_DIR, filename)
-        imoveis = parse_csv(filepath, uf)
+    if os.path.isdir(STAGING_DIR):
+        shutil.rmtree(STAGING_DIR)
+    os.makedirs(STAGING_DIR)
+    coords_vigentes = carregar_coordenadas_vigentes()
 
-        out_path = os.path.join(OUTPUT_DIR, f"{uf}.json")
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(imoveis, f, ensure_ascii=False)
+    try:
+        manifest = []
+        resultados = []
+        total_geral = 0
+        todos_imoveis: dict[str, list[dict]] = {}
 
-        todos_imoveis[uf] = imoveis
+        print(f"📊 Convertendo {len(csvs_por_uf)} CSVs → staging ({collection_id})")
+        print("=" * 40)
 
-        # Pré-calcular summary por UF
-        precos = [i["precoVenda"] for i in imoveis if i["precoVenda"]]
-        descontos = [i["percentualDesconto"] for i in imoveis if i["percentualDesconto"] and 0 < i["percentualDesconto"] <= 100]
-        financiaveis = sum(1 for i in imoveis if i.get("financiamento") == "Sim")
-        altos = sum(1 for i in imoveis if (i["percentualDesconto"] or 0) >= 30)
+        for uf in UFS_ESPERADAS:
+            filepath = csvs_por_uf[uf]
+            imoveis = parse_csv(filepath, uf)
+            if not imoveis:
+                print(f"  ⚠️ {uf}: cabeçalho válido, nenhum registro — UF sem oferta nesta coleta")
+            reaproveitados = aplicar_carry_over(imoveis, uf, coords_vigentes)
 
-        manifest.append({
-            "uf": uf,
-            "total": len(imoveis),
-            "precoMedio": round(sum(precos) / len(precos)) if precos else 0,
-            "descontoMedio": round(sum(descontos) / len(descontos), 1) if descontos else 0,
-            "maiorDesconto": round(max(descontos), 1) if descontos else 0,
-            "financiaveis": financiaveis,
-            "altosDescontos": altos,
-        })
-        total_geral += len(imoveis)
-        print(f"  {uf}: {len(imoveis)} imóveis")
+            for idx, im in enumerate(imoveis):
+                erros = validar_registro(im, uf)
+                if erros:
+                    raise PublicacaoBloqueada(f"{uf}#{idx}: {'; '.join(erros)}")
+            for numero in encontrar_duplicadas(imoveis):
+                raise PublicacaoBloqueada(f"{uf}: numeroImovel duplicado — {numero}")
 
-    # Gera manifest
-    manifest_path = os.path.join(OUTPUT_DIR, "manifest.json")
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False)
+            with open(os.path.join(STAGING_DIR, f"{uf}.json"), "w", encoding="utf-8") as f:
+                json.dump(imoveis, f, ensure_ascii=False)
+            todos_imoveis[uf] = imoveis
 
-    meta_path = os.path.join(OUTPUT_DIR, "meta.json")
-    with open(meta_path, "w", encoding="utf-8") as f:
-        json.dump({
-            "generatedAt": datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
-            "total": total_geral,
-            "ufs": len(manifest),
-        }, f, ensure_ascii=False, indent=2)
+            precos = [i["precoVenda"] for i in imoveis if i["precoVenda"]]
+            descontos = [i["percentualDesconto"] for i in imoveis if i["percentualDesconto"] and 0 < i["percentualDesconto"] <= 100]
+            financiaveis = sum(1 for i in imoveis if i.get("financiamento") == "Sim")
+            altos = sum(1 for i in imoveis if (i["percentualDesconto"] or 0) >= 30)
 
-    print(f"\n✅ Total: {total_geral} imóveis em {len(manifest)} UFs")
-    print(f"📁 Output: {os.path.abspath(OUTPUT_DIR)}/")
+            status = "ok" if imoveis else "ok-zero"
+            manifest.append({
+                "uf": uf,
+                "total": len(imoveis),
+                "precoMedio": round(sum(precos) / len(precos)) if precos else 0,
+                "descontoMedio": round(sum(descontos) / len(descontos), 1) if descontos else 0,
+                "maiorDesconto": round(max(descontos), 1) if descontos else 0,
+                "financiaveis": financiaveis,
+                "altosDescontos": altos,
+                "collectionId": collection_id,
+                "status": status,
+            })
+            resultados.append({"uf": uf, "registros": len(imoveis), "status": status,
+                               "coordenadasReaproveitadas": reaproveitados})
+            total_geral += len(imoveis)
+            print(f"  {uf}: {len(imoveis)} imóveis ({reaproveitados} com coordenadas reaproveitadas)")
 
-    # Gera estatísticas por bairro (detector de cilada)
-    gerar_estatisticas_bairros(todos_imoveis)
+        # Guarda de volume: variação anormal bloqueia até revisão humana.
+        if total_geral == 0:
+            raise PublicacaoBloqueada("dataset inteiro está vazio")
+        if total_geral < BASELINE_TOTAL * VARIACAO_MINIMA_TOTAL:
+            raise PublicacaoBloqueada(
+                f"volume anormal: {total_geral} imóveis (< {int(VARIACAO_MINIMA_TOTAL * 100)}% do baseline "
+                f"{BASELINE_TOTAL} de {BASELINE_DATA}) — revisar antes de publicar")
+
+        finished = datetime.now(timezone.utc).replace(microsecond=0)
+        with open(os.path.join(STAGING_DIR, "manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(manifest, f, ensure_ascii=False)
+        with open(os.path.join(STAGING_DIR, "meta.json"), "w", encoding="utf-8") as f:
+            json.dump({
+                "collectionId": collection_id,
+                "schemaVersion": SCHEMA_VERSION,
+                "startedAt": started.isoformat().replace("+00:00", "Z"),
+                "finishedAt": finished.isoformat().replace("+00:00", "Z"),
+                "generatedAt": finished.isoformat().replace("+00:00", "Z"),
+                "total": total_geral,
+                "ufs": len(manifest),
+                "resultadosPorUf": resultados,
+                "baseline": {"total": BASELINE_TOTAL, "data": BASELINE_DATA},
+                "fonte": "listas públicas de venda de imóveis da Caixa (CSV por UF)",
+            }, f, ensure_ascii=False, indent=2)
+
+        gerar_estatisticas_bairros(todos_imoveis, STAGING_DIR)
+        resumo = build_resumo(STAGING_DIR)
+
+        erros = validar_diretorio(STAGING_DIR)
+        if erros:
+            raise PublicacaoBloqueada("validação do staging reprovou:\n  • " + "\n  • ".join(erros))
+
+        for filename in sorted(os.listdir(STAGING_DIR)):
+            os.replace(os.path.join(STAGING_DIR, filename), os.path.join(OUTPUT_DIR, filename))
+        shutil.rmtree(STAGING_DIR, ignore_errors=True)
+
+        print(f"\n✅ Publicado: {total_geral} imóveis em {len(manifest)} UFs ({collection_id})")
+        print(f"📁 Output: {os.path.abspath(OUTPUT_DIR)}/")
+        print(f"📊 Resumo nacional: {resumo['total']} imóveis, "
+              f"{resumo['comLocalizacao']} com localização, {resumo['semLocalizacao']} sem")
+
+    except PublicacaoBloqueada as e:
+        shutil.rmtree(STAGING_DIR, ignore_errors=True)
+        print(f"❌ Publicação BLOQUEADA — {e}")
+        print("   Staging descartado; último dataset aceito preservado.")
+        sys.exit(1)
 
 
 if __name__ == "__main__":

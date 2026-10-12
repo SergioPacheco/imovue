@@ -18,6 +18,26 @@ O container `GTM-KCM8NP97` já está instalado no site. O app publica eventos no
 
 Os parâmetros enviados são dados de navegação e catálogo, como estado, cidade, tipo, preço, desconto e número do imóvel. Não são enviados nome, e-mail ou outros dados pessoais.
 
+## Privacidade da telemetria (Etapa 0 · PR 2)
+
+- `trackEvent` filtra por allowlist (`services/analytics.ts`): apenas chaves
+  `event`, `page_*`, `property_*`, `filter_*`, `search_*` estruturados
+  (sem `search_term`), `network`, `destination`, `page`, `direction` e chaves
+  futuras de ferramentas (`tool_*`, `engine_version`, `result`, `error_code`,
+  `system`, `mode`, `action`). Chaves fora da lista e strings acima de 300
+  caracteres são descartadas.
+- **Texto livre digitado (`search_term`) não é mais enviado.** Em seu lugar,
+  `imovue_search` carrega `search_description` (filtros interpretados) e
+  `search_uf`. Ajustar tags do GTM que liam `search_term`.
+- Navegação interna envia apenas caminho (`page_path`) e origem+caminho
+  (`page_location`, `page_referrer`): **query e fragmento nunca entram nos
+  eventos**. Premissas financeiras em URL (ferramentas futuras) não chegam
+  à telemetria por construção.
+- Eventos futuros de ferramentas (`imovue_financing_calculated`,
+  `imovue_viability_calculated`, `imovue_article_tool_clicked`) seguem a mesma
+  convenção: versão, ferramenta, resultado/erro codificado, sistema e
+  referência pública do imóvel — sem premissas, textos livres ou documentos.
+
 ## Configuração no GTM
 
 Para cada evento que deve aparecer no GA4:

@@ -19,6 +19,10 @@ export interface Imovel {
   vagas: number | null
   lat: number | null
   lng: number | null
+  /** Precisão geográfica (`address` exige fonte que a sustente; legado = aproximado). */
+  geoNivel?: 'address' | 'neighborhood' | 'city' | 'unknown'
+  geoOrigem?: string | null
+  geoAtualizadoEm?: string | null
 }
 
 export interface PageResponse<T> {
@@ -42,6 +46,8 @@ export interface FiltrosImovel {
   quartosMax?: number
   ocupado?: boolean
   vagasMin?: number
+  /** Nota mínima no Score publicado (escala 0–91, versão `score-v1-ufavg-max91`). */
+  scoreMin?: number
   page?: number
   size?: number
   sort?: string
