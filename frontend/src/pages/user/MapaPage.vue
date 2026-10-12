@@ -204,6 +204,9 @@
               <router-link :to="`/ferramentas/custo-total?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs">🧮 Custo total</router-link>
               <router-link :to="`/ferramentas/financiamento?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs" :title="financiamentoTitle">🏦 {{ financiamentoCta }}</router-link>
             </div>
+            <div class="mt-2">
+              <router-link :to="`/ferramentas/viabilidade?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary w-full text-center text-xs">📊 Analisar viabilidade</router-link>
+            </div>
           </div>
         </section>
       </div>

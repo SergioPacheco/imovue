@@ -338,6 +338,12 @@ function renderToolBody(path) {
     <ul><li>Desconhecidos nunca são zerados: o subtotal indica o que falta apurar.</li>
     <li>ITBI e cartório começam como hipóteses editáveis — informe os valores reais do seu município.</li></ul>
     <p><a href="/guias/como-calcular-itbi-escritura-registro">Guia de ITBI e cartório</a> · <a href="/ferramentas/financiamento">Simulador de financiamento</a></p>`,
+    '/ferramentas/viabilidade': `<h1>Viabilidade de revenda do imóvel</h1>
+    <p>Avalie a revenda à vista ou financiada: lucro e caixa reconciliados, ROI no período, necessidade máxima de caixa, ponto de equilíbrio e três cenários (otimista, base, pessimista).</p>
+    <h2>Como funciona</h2>
+    <ul><li>Informe compra, despesas, financiamento, revenda e imposto (ou marque-o como desconhecido para resultado parcial).</li>
+    <li>Compare cenários com diferenças explícitas de premissas; exporte o estudo em JSON versionado.</li></ul>
+    <p>Sem TIR anualizada e sem cálculo tributário definitivo. <a href="/ferramentas/custo-total">Custo total</a> · <a href="/ferramentas/financiamento">Financiamento</a></p>`,
   }
   return `<main class="seo-static-page">${bodies[path] || ''}</main>`
 }
@@ -377,7 +383,7 @@ function main() {
     writePage(path, getInstitutionalSeo(path), renderInstitutionalBody(path))
   }
 
-  for (const path of ['/ferramentas', '/ferramentas/financiamento', '/ferramentas/custo-total']) {
+  for (const path of ['/ferramentas', '/ferramentas/financiamento', '/ferramentas/custo-total', '/ferramentas/viabilidade']) {
     writePage(path, getToolSeo(path), renderToolBody(path))
   }
 

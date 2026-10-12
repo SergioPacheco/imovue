@@ -395,6 +395,15 @@ const TOOLS_SEO = {
       { question: 'As alíquotas são oficiais?', answer: 'Não. ITBI e cartório começam como hipóteses editáveis; informe os valores reais do seu município e cartório.' },
     ],
   },
+  '/ferramentas/viabilidade': {
+    title: 'Viabilidade de revenda do imóvel',
+    description: 'Avalie revenda à vista ou financiada: lucro, caixa, ROI no período, necessidade de caixa e três cenários. Sem TIR anualizada.',
+    faq: [
+      { question: 'Lucro econômico e resultado de caixa são iguais?', answer: 'Sim, por construção: o preço integral entra no custo econômico enquanto entrada, parcelas e quitação representam a compra no caixa.' },
+      { question: 'O que é o ponto de equilíbrio?', answer: 'O preço de venda que zera o resultado nas premissas fixadas; depende da hipótese de imposto informada.' },
+      { question: 'Imposto desconhecido inviabiliza a análise?', answer: 'Não: o resultado sai parcial e identificado, sem rótulo de aprovação.' },
+    ],
+  },
 }
 
 export function getToolSeo(path) {

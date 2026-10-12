@@ -19,6 +19,7 @@ const router = createRouter({
     { path: '/ferramentas', component: () => import('@/pages/tools/FerramentasPage.vue') },
     { path: '/ferramentas/financiamento', component: () => import('@/pages/tools/FinancingPage.vue') },
     { path: '/ferramentas/custo-total', component: () => import('@/pages/tools/TotalCostPage.vue') },
+    { path: '/ferramentas/viabilidade', component: () => import('@/pages/tools/ViabilityPage.vue') },
 
     // SEO: Estado e Cidade
     { path: '/estado/:uf', component: () => import('@/pages/user/EstadoPage.vue'), props: true },

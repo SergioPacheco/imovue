@@ -16,6 +16,7 @@ O container `GTM-KCM8NP97` já está instalado no site. O app publica eventos no
 | `imovue_official_click` | `click_caixa_official` | Clique no link oficial da CAIXA |
 | `imovue_share` | `share_property` | Compartilhamento ou cópia do link de um imóvel |
 | `imovue_financing_calculated` | `calculate_financing` | Simulação SAC/PRICE válida (com debounce; sem eventos a cada tecla) |
+| `imovue_viability_calculated` | `calculate_viability` | Estudo de revenda válido (com debounce; sem premissas na telemetria) |
 | `imovue_exploration_view_changed` | `change_exploration_view` | Alternância Lista/Mapa ou Oportunidades/Descontos na exploração |
 | `imovue_map_area_applied` | `apply_map_area` | Recorte aplicado (automático ao mover ou manual) |
 | `imovue_map_property_selected` | `select_map_property` | Seleção de imóvel no mapa ou na lista da exploração |

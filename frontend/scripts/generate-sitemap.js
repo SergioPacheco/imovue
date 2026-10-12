@@ -81,6 +81,7 @@ function main() {
     urlEntry(`${SITE_URL}/ferramentas`, { priority: '0.7' }),
     urlEntry(`${SITE_URL}/ferramentas/financiamento`, { priority: '0.7' }),
     urlEntry(`${SITE_URL}/ferramentas/custo-total`, { priority: '0.7' }),
+    urlEntry(`${SITE_URL}/ferramentas/viabilidade`, { priority: '0.7' }),
     ...articles.map(article => urlEntry(`${SITE_URL}/guias/${article.slug}`, { lastmod: article.dateModified, priority: '0.7' })),
   ]
   writeFileSync(resolve(OUTPUT_DIR, 'sitemap-static.xml'), urlset(staticEntries))

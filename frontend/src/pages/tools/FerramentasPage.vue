@@ -13,8 +13,13 @@
         <p class="text-sm text-gray-500 mt-1">Preço + despesas de compra por estado de conhecimento, sem zerar o desconhecido.</p>
         <span class="text-sm font-semibold text-brand-500 mt-2 inline-block">Calcular →</span>
       </router-link>
+      <router-link to="/ferramentas/viabilidade" class="bg-white border border-gray-200 rounded-xl p-5 hover:border-brand-300 hover:shadow-sm transition-all sm:col-span-2">
+        <h2 class="font-bold text-gray-900">Viabilidade de revenda</h2>
+        <p class="text-sm text-gray-500 mt-1">À vista ou financiada: lucro e caixa reconciliados, ROI, necessidade de caixa e três cenários, com relatório para impressão e JSON versionado.</p>
+        <span class="text-sm font-semibold text-brand-500 mt-2 inline-block">Analisar →</span>
+      </router-link>
     </div>
-    <p class="text-xs text-gray-400 mt-6">Viabilidade de revenda, cenários e relatórios chegam na próxima entrega, sobre estes mesmos motores.</p>
+    <p class="text-xs text-gray-400 mt-6">Moradia, aluguel, TIR anualizada e análise documental ficam para avaliação posterior, com contrato próprio.</p>
   </div>
 </template>
 

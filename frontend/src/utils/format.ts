@@ -18,7 +18,15 @@ export function fractionToPercentDisplay(fraction: string, digits = 4): string {
   return `${(num * 100).toLocaleString('pt-BR', { maximumFractionDigits: digits })}%`
 }
 
-/** Centavos ('25000050') → string BRL para formulário ('250000.50'). Exato. */
+/** Basis points ('5333') → percentual ('53,33%'); null = métrica indisponível. */
+export function formatBp(bp: string | null): string {
+  if (bp === null || !/^-?\d+$/.test(bp)) return '—'
+  const neg = bp.startsWith('-')
+  const abs = (neg ? bp.slice(1) : bp).replace(/^0+(?=\d)/, '')
+  const padded = abs.padStart(3, '0')
+  const int = padded.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return `${neg ? '−' : ''}${int},${padded.slice(-2)}%`
+}
 export function centsToBRLString(cents: string): string {
   if (!/^\d+$/.test(cents)) return ''
   const padded = cents.padStart(3, '0')

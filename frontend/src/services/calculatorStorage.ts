@@ -1,5 +1,7 @@
 import { FINANCING_ENGINE, type FinancingInputDto } from '@/domain/financing/types'
 import { ACQUISITION_ENGINE, type AcquisitionInputDto } from '@/domain/acquisition/acquisitionCosts'
+import type { ResaleInputDto, ScenarioDef } from '@/domain/investment/types'
+import { INVESTMENT_ENGINE } from '@/domain/investment/types'
 
 /**
  * Etapa 1 · PR 9/12. Persistência local opt-in das simulações.
@@ -19,6 +21,7 @@ export interface StoredCalculatorState {
   schemaVersion: typeof CALCULATOR_SCHEMA
   financing?: { input: FinancingInputDto; engineVersion: string; collectionId: string | null; savedAt: string }
   acquisition?: { input: AcquisitionInputDto; engineVersion: string; collectionId: string | null; savedAt: string }
+  viability?: { input: ResaleInputDto; scenarios: ScenarioDef[]; engineVersion: string; collectionId: string | null; savedAt: string }
 }
 
 export type LoadStatus =
@@ -54,6 +57,10 @@ export function loadCalculators(): LoadStatus {
   const state = raw as StoredCalculatorState
   if (state.financing && !isValidFinancing(state.financing.input)) return { status: 'incompatible', data: null }
   if (state.acquisition && !isValidAcquisition(state.acquisition.input)) return { status: 'incompatible', data: null }
+  if (state.viability && (typeof state.viability.input !== 'object' || state.viability.input === null
+    || (state.viability.input as ResaleInputDto).schemaVersion !== 1 || !Array.isArray(state.viability.scenarios))) {
+    return { status: 'incompatible', data: null }
+  }
   return { status: 'ok', data: state }
 }
 
@@ -75,6 +82,12 @@ export function saveFinancing(input: FinancingInputDto, collectionId: string | n
 export function saveAcquisition(input: AcquisitionInputDto, collectionId: string | null) {
   const state = current()
   state.acquisition = { input, engineVersion: ACQUISITION_ENGINE, collectionId, savedAt: new Date().toISOString() }
+  write(state)
+}
+
+export function saveViability(input: ResaleInputDto, scenarios: ScenarioDef[], collectionId: string | null) {
+  const state = current()
+  state.viability = { input, scenarios, engineVersion: INVESTMENT_ENGINE, collectionId, savedAt: new Date().toISOString() }
   write(state)
 }
 

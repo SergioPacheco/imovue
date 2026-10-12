@@ -272,6 +272,9 @@
               <router-link :to="ferramentaUrl('custo-total')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
                 🧮 Calcular custo total
               </router-link>
+              <router-link :to="ferramentaUrl('viabilidade')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
+                📊 Analisar viabilidade
+              </router-link>
               <p class="text-[11px] text-gray-400">Cálculos educativos com dados conhecidos pré-preenchidos (editáveis).</p>
             </div>
             <div class="flex gap-2">
@@ -405,7 +408,7 @@ function voltarPesquisa() {
   router.push({ path: retorno.value.path, query: { ...retorno.value.query } })
 }
 
-const ferramentaUrl = (tool: 'financiamento' | 'custo-total') => imovel.value
+const ferramentaUrl = (tool: 'financiamento' | 'custo-total' | 'viabilidade') => imovel.value
   ? `/ferramentas/${tool}?uf=${imovel.value.uf}&imovel=${encodeURIComponent(imovel.value.numeroImovel)}`
   : `/ferramentas/${tool}`
 
