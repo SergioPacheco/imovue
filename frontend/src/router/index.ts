@@ -62,6 +62,16 @@ const router = createRouter({
   ]
 })
 
+// Após um deploy, abas antigas pedem chunks que não existem mais: recarrega no destino.
+router.onError((error, to) => {
+  if (/dynamically imported module|Importing a module script failed|Failed to fetch/i.test(String(error?.message))) {
+    if (sessionStorage.getItem('imovue_chunk_reload') !== to.fullPath) {
+      sessionStorage.setItem('imovue_chunk_reload', to.fullPath)
+      window.location.assign(to.fullPath)
+    }
+  }
+})
+
 let firstNavigation = true
 router.afterEach((to, from) => {
   // O Google tag já envia o page_view inicial. Estes eventos complementam

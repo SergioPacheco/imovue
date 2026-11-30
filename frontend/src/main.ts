@@ -1,3 +1,4 @@
+window.addEventListener('vite:preloadError', () => window.location.reload())
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import router from './router'
