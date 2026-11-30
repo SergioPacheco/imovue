@@ -32,6 +32,7 @@ module.exports = {
       })(),
       borderColor: build(['50', '100', '200', '300']),
       divideColor: build(['50', '100', '200', '300']),
+      gradientColorStops: build(['50', '100', '200']),
       fontFamily: { sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'] },
     },
   },
