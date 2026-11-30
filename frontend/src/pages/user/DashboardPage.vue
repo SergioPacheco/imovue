@@ -12,14 +12,14 @@
         <h1 class="text-2xl sm:text-3xl font-extrabold text-gray-900">Radar — {{ uf }}</h1>
         <p class="text-gray-500 mt-1 text-sm">Imóveis organizados por score, desconto e sinais de oportunidade. Comece pelos que têm maior potencial.</p>
         <div class="flex items-center gap-3 mt-3 flex-wrap">
-          <select v-model="uf" class="text-sm border border-gray-200 rounded-lg px-3 py-1.5">
+          <select aria-label="Estado" v-model="uf" class="text-sm border border-gray-200 rounded-lg px-3 py-1.5">
             <option v-for="u in ufsDisponiveis" :key="u" :value="u">{{ UF_NOMES[u] || u }}</option>
           </select>
-          <select v-model="filtroCidade" class="text-sm border border-gray-200 rounded-lg px-3 py-1.5">
+          <select aria-label="Cidade" v-model="filtroCidade" class="text-sm border border-gray-200 rounded-lg px-3 py-1.5">
             <option value="">Todas as cidades</option>
             <option v-for="c in cidades" :key="c">{{ c }}</option>
           </select>
-          <select v-model="filtroTipo" class="text-sm border border-gray-200 rounded-lg px-3 py-1.5">
+          <select aria-label="Tipo" v-model="filtroTipo" class="text-sm border border-gray-200 rounded-lg px-3 py-1.5">
             <option value="">Todos os tipos</option>
             <option v-for="t in tipos" :key="t">{{ t }}</option>
           </select>
@@ -34,7 +34,7 @@
           <span class="card-stat-link">Ver →</span>
         </router-link>
         <router-link :to="`/imoveis?uf=${uf}&descontoMin=30`" class="card-stat group">
-          <div class="text-lg font-bold text-orange-500">{{ data.resumo.altosDescontos.toLocaleString() }}</div>
+          <div class="text-lg font-bold text-orange-700">{{ data.resumo.altosDescontos.toLocaleString() }}</div>
           <div class="text-xs text-gray-500">>30% desconto</div>
           <span class="card-stat-link">Ver →</span>
         </router-link>
@@ -54,7 +54,7 @@
           <span class="card-stat-link">Ver →</span>
         </router-link>
         <router-link :to="`/imoveis?uf=${uf}&sort=percentualDesconto,desc`" class="card-stat group">
-          <div class="text-lg font-bold text-green-600">{{ data.resumo.maiorDesconto.toFixed(0) }}%</div>
+          <div class="text-lg font-bold text-green-700">{{ data.resumo.maiorDesconto.toFixed(0) }}%</div>
           <div class="text-xs text-gray-500">Maior desconto</div>
           <span class="card-stat-link">Ver →</span>
         </router-link>

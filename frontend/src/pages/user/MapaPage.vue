@@ -63,24 +63,24 @@
             <option v-for="u in ufsDisponiveis" :key="u" :value="u">{{ u }}</option>
           </select>
           <select v-model="exp.filtros.cidade" @change="onCidadeChange" class="text-xs border border-gray-200 rounded px-2 py-1" aria-label="Cidade">
-            <option value="">Todas as cidades</option>
+            <option :value="undefined">Todas as cidades</option>
             <option v-for="c in cidades" :key="c.nome" :value="c.nome">{{ c.nome }} ({{ c.count }})</option>
           </select>
           <select v-model="exp.filtros.tipoImovel" @change="onFiltrosChange" class="text-xs border border-gray-200 rounded px-2 py-1" aria-label="Tipo">
-            <option value="">Todos os tipos</option>
+            <option :value="undefined">Todos os tipos</option>
             <option v-for="t in tipos" :key="t" :value="t">{{ t }}</option>
           </select>
           <input v-model.number="exp.filtros.precoMax" @change="onFiltrosChange" type="number" min="0" placeholder="Preço máx" class="text-xs border border-gray-200 rounded px-2 py-1 w-24" aria-label="Preço máximo" />
           <input v-model.number="exp.filtros.descontoMin" @change="onFiltrosChange" type="number" min="0" max="100" placeholder="Desc. mín %" class="text-xs border border-gray-200 rounded px-2 py-1 w-24" aria-label="Desconto mínimo" />
           <input v-model.number="exp.filtros.scoreMin" @change="onFiltrosChange" type="number" min="0" max="91" placeholder="Score mín" class="text-xs border border-gray-200 rounded px-2 py-1 w-24" aria-label="Score mínimo (0 a 91)" />
           <select v-model="exp.filtros.sort" @change="onFiltrosChange" class="text-xs border border-gray-200 rounded px-2 py-1" aria-label="Ordenação">
-            <option value="">Ordem do catálogo</option>
+            <option :value="undefined">Ordem do catálogo</option>
             <option value="percentualDesconto,desc">Maior desconto</option>
             <option value="precoVenda,asc">Menor preço</option>
             <option value="precoVenda,desc">Maior preço</option>
           </select>
           <select v-model="exp.filtros.financiamento" @change="onFiltrosChange" class="text-xs border border-gray-200 rounded px-2 py-1" aria-label="Financiamento">
-            <option value="">Financ.: todos</option><option value="Sim">Aceita</option><option value="Não">Não aceita</option>
+            <option :value="undefined">Financ.: todos</option><option value="Sim">Aceita</option><option value="Não">Não aceita</option>
           </select>
           <select v-model="exp.filtros.ocupado" @change="onFiltrosChange" class="text-xs border border-gray-200 rounded px-2 py-1" aria-label="Ocupação confirmada">
             <option :value="undefined">Ocupação: todas</option>

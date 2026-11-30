@@ -84,7 +84,7 @@
               <p class="text-sm text-gray-500 mt-1">Selecione um estado e descubra as oportunidades da CAIXA.</p>
             </div>
             <div class="relative w-full sm:w-64">
-              <input v-model="busca" type="text" placeholder="Buscar estado..." class="input-field pl-9" />
+              <input v-model="busca" type="text" placeholder="Buscar estado..." aria-label="Buscar estado" class="input-field pl-9" />
               <svg class="absolute left-3 top-3 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
               </svg>
@@ -103,7 +103,7 @@
               <span class="font-bold text-sm group-hover:text-brand-600 transition-colors"
                 :class="(manifestMap[uf] || 0) >= 1000 ? 'text-brand-600' : 'text-gray-700'">{{ uf }}</span>
               <span class="text-[10px] transition-colors"
-                :class="(manifestMap[uf] || 0) >= 1000 ? 'text-brand-400 font-medium' : 'text-gray-400 group-hover:text-brand-500'">
+                :class="(manifestMap[uf] || 0) >= 1000 ? 'text-brand-600 font-medium' : 'text-gray-400 group-hover:text-brand-500'">
                 {{ manifestMap[uf]?.toLocaleString('pt-BR') || '' }}
               </span>
               <span v-if="(manifestMap[uf] || 0) >= 3000" class="uf-hot-dot"></span>

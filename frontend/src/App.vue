@@ -43,7 +43,7 @@
     </header>
 
     <!-- Content -->
-    <main class="flex-1 relative z-0">
+    <main class="flex-1 relative z-0 min-h-[100dvh]">
       <router-view v-slot="{ Component, route }">
         <component :is="Component" :key="route.path" />
       </router-view>

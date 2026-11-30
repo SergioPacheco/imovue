@@ -42,7 +42,7 @@
             <div class="text-xs text-gray-500">imóveis</div>
           </div>
           <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
-            <div class="text-2xl font-bold text-green-600">{{ stats.maiorDesconto }}%</div>
+            <div class="text-2xl font-bold text-green-700">{{ stats.maiorDesconto }}%</div>
             <div class="text-xs text-gray-500">maior desconto</div>
           </div>
           <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">

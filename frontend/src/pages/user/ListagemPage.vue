@@ -32,29 +32,29 @@
     <fieldset :disabled="!initialized" class="min-w-0 bg-surface rounded-xl border border-gray-200 p-3 sm:p-4 mb-4">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Estado</label>
-          <select v-model="estado.uf" class="input-field">
+          <label for="lst-f1" class="block text-xs font-medium text-gray-500 mb-1">Estado</label>
+          <select id="lst-f1" v-model="estado.uf" class="input-field">
             <option v-for="uf in ufsDisponiveis" :key="uf" :value="uf">{{ UF_NOMES[uf] || uf }}</option>
           </select>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Cidade</label>
-          <select v-model="filtros.cidade" class="input-field">
-            <option value="">Todas</option>
+          <label for="lst-f2" class="block text-xs font-medium text-gray-500 mb-1">Cidade</label>
+          <select id="lst-f2" v-model="filtros.cidade" class="input-field">
+            <option :value="undefined">Todas</option>
             <option v-for="c in cidades" :key="c" :value="semContagem(c)">{{ c }}</option>
           </select>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Bairro</label>
-          <select v-model="filtros.bairro" class="input-field">
-            <option value="">Todos</option>
+          <label for="lst-f3" class="block text-xs font-medium text-gray-500 mb-1">Bairro</label>
+          <select id="lst-f3" v-model="filtros.bairro" class="input-field">
+            <option :value="undefined">Todos</option>
             <option v-for="b in bairros" :key="b" :value="semContagem(b)">{{ b }}</option>
           </select>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Ordenar</label>
-          <select v-model="filtros.sort" class="input-field">
-            <option value="">Ordem do catálogo</option>
+          <label for="lst-f4" class="block text-xs font-medium text-gray-500 mb-1">Ordenar</label>
+          <select id="lst-f4" v-model="filtros.sort" class="input-field">
+            <option :value="undefined">Ordem do catálogo</option>
             <option value="percentualDesconto,desc">Maior desconto</option>
             <option value="precoVenda,asc">Menor preço</option>
             <option value="precoVenda,desc">Maior preço</option>
@@ -65,56 +65,56 @@
       <!-- 2ª linha -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Tipo</label>
-          <select v-model="filtros.tipoImovel" class="input-field">
-            <option value="">Todos</option>
+          <label for="lst-f5" class="block text-xs font-medium text-gray-500 mb-1">Tipo</label>
+          <select id="lst-f5" v-model="filtros.tipoImovel" class="input-field">
+            <option :value="undefined">Todos</option>
             <option v-for="t in tipos" :key="t">{{ t }}</option>
           </select>
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Quartos</label>
-          <input v-model.number="filtros.quartosMin" type="number" placeholder="Mín" class="input-field" />
+          <label for="lst-f6" class="block text-xs font-medium text-gray-500 mb-1">Quartos</label>
+          <input id="lst-f6" v-model.number="filtros.quartosMin" type="number" placeholder="Mín" class="input-field" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Preço mín</label>
-          <input v-model.number="filtros.precoMin" type="number" placeholder="R$" class="input-field" />
+          <label for="lst-f7" class="block text-xs font-medium text-gray-500 mb-1">Preço mín</label>
+          <input id="lst-f7" v-model.number="filtros.precoMin" type="number" placeholder="R$" class="input-field" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-gray-500 mb-1">Preço máx</label>
-          <input v-model.number="filtros.precoMax" type="number" placeholder="R$" class="input-field" />
+          <label for="lst-f8" class="block text-xs font-medium text-gray-500 mb-1">Preço máx</label>
+          <input id="lst-f8" v-model.number="filtros.precoMax" type="number" placeholder="R$" class="input-field" />
         </div>
       </div>
 
       <!-- Avançado -->
       <div v-show="showAdvanced" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
           <div>
-            <label class="block text-xs font-medium text-gray-500 mb-1">Desconto mín</label>
-            <input v-model.number="filtros.descontoMin" type="number" placeholder="%" class="input-field" />
+            <label for="lst-f9" class="block text-xs font-medium text-gray-500 mb-1">Desconto mín</label>
+            <input id="lst-f9" v-model.number="filtros.descontoMin" type="number" placeholder="%" class="input-field" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-500 mb-1">Vagas</label>
-            <input v-model.number="filtros.vagasMin" type="number" placeholder="Mín" class="input-field" />
+            <label for="lst-f10" class="block text-xs font-medium text-gray-500 mb-1">Vagas</label>
+            <input id="lst-f10" v-model.number="filtros.vagasMin" type="number" placeholder="Mín" class="input-field" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-500 mb-1">Modalidade</label>
-            <select v-model="filtros.modalidade" class="input-field">
-              <option value="">Todas</option>
+            <label for="lst-f11" class="block text-xs font-medium text-gray-500 mb-1">Modalidade</label>
+            <select id="lst-f11" v-model="filtros.modalidade" class="input-field">
+              <option :value="undefined">Todas</option>
               <option v-for="m in modalidades" :key="m">{{ m }}</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-500 mb-1">Quartos máx</label>
-            <input v-model.number="filtros.quartosMax" type="number" min="0" placeholder="Máx" class="input-field" />
+            <label for="lst-f12" class="block text-xs font-medium text-gray-500 mb-1">Quartos máx</label>
+            <input id="lst-f12" v-model.number="filtros.quartosMax" type="number" min="0" placeholder="Máx" class="input-field" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-500 mb-1">Financiamento</label>
-            <select v-model="filtros.financiamento" class="input-field">
-              <option value="">Todos</option><option value="Sim">Aceita</option><option value="Não">Não aceita</option>
+            <label for="lst-f13" class="block text-xs font-medium text-gray-500 mb-1">Financiamento</label>
+            <select id="lst-f13" v-model="filtros.financiamento" class="input-field">
+              <option :value="undefined">Todos</option><option value="Sim">Aceita</option><option value="Não">Não aceita</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-gray-500 mb-1">Ocupação confirmada</label>
-            <select v-model="filtros.ocupado" class="input-field">
+            <label for="lst-f14" class="block text-xs font-medium text-gray-500 mb-1">Ocupação confirmada</label>
+            <select id="lst-f14" v-model="filtros.ocupado" class="input-field">
               <option :value="undefined">Todas / não informada</option>
               <option :value="false">Desocupado</option><option :value="true">Ocupado</option>
             </select>

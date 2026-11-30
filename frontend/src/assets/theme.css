@@ -409,3 +409,17 @@
   --c-success-900: 20 83 45;
   --c-success-950: 5 46 22;
 }
+
+/* Ajuste de contraste (WCAG AA): tons médios de texto neutro. */
+:root, .scheme-light {
+  --c-gray-400: 107 114 128;
+  --c-slate-400: 100 116 139;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --c-gray-400: 156 163 175;
+    --c-gray-500: 156 163 175;
+    --c-slate-400: 148 163 184;
+    --c-slate-500: 148 163 184;
+  }
+}

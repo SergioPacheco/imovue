@@ -53,7 +53,7 @@
             <div class="text-xs text-gray-500">imóveis</div>
           </div>
           <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
-            <div class="text-2xl font-bold text-green-600">{{ maiorDesconto }}%</div>
+            <div class="text-2xl font-bold text-green-700">{{ maiorDesconto }}%</div>
             <div class="text-xs text-gray-500">maior desconto</div>
           </div>
           <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
@@ -90,7 +90,7 @@
              class="bg-surface border border-gray-200 rounded-xl p-4 hover:border-brand-300 hover:shadow-md transition-all group">
             <div class="flex justify-between items-start mb-2">
               <span class="text-xs font-medium text-brand-600 bg-brand-50 px-2 py-0.5 rounded">{{ im.tipoImovel || 'Imóvel' }}</span>
-              <span v-if="im.percentualDesconto" class="text-xs font-bold text-green-600">-{{ Math.round(im.percentualDesconto) }}%</span>
+              <span v-if="im.percentualDesconto" class="text-xs font-bold text-green-700">-{{ Math.round(im.percentualDesconto) }}%</span>
             </div>
             <div class="text-sm font-semibold text-gray-900 group-hover:text-brand-600">{{ im.bairro }}</div>
             <div class="text-xs text-gray-500 mt-1 truncate">{{ im.endereco }}</div>

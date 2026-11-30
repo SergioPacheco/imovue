@@ -33,7 +33,7 @@
         <input v-model="consent" type="checkbox" class="mt-1" />
         <span>
           Concordo em receber a planilha e, ocasionalmente, oportunidades de imóveis por e-mail.
-          <router-link to="/politica-de-privacidade" class="text-brand-600 hover:underline">Política de Privacidade</router-link>.
+          <router-link to="/politica-de-privacidade" class="text-brand-600 underline">Política de Privacidade</router-link>.
         </span>
       </label>
 
