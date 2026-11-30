@@ -49,7 +49,7 @@ export function sortProperties(properties: Imovel[], sort?: string): Imovel[] {
     if (key === 'precoVenda' && v <= 0) return null
     return v
   }
-  return [...properties].sort((a, b) => {
+  return properties.toSorted((a, b) => {
     const va = value(a), vb = value(b)
     if (va == null && vb != null) return 1
     if (vb == null && va != null) return -1

@@ -13,7 +13,7 @@
       financiamento, modalidade e links para o Imovue e o edital da CAIXA.
     </p>
 
-    <div v-if="!liberado" class="mt-8 bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+    <div v-if="!liberado" class="mt-8 bg-surface border border-gray-200 rounded-xl p-6 shadow-sm">
       <label for="lead-uf" class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
       <select id="lead-uf" v-model="uf" class="w-full border border-gray-300 rounded-lg px-3 py-2 mb-4">
         <option v-for="opt in ufs" :key="opt.sigla" :value="opt.sigla">
@@ -46,7 +46,7 @@
     </div>
 
     <div v-else class="mt-8 bg-green-50 border border-green-200 rounded-xl p-6">
-      <h2 class="text-lg font-bold text-green-900">Download liberado! 🎉</h2>
+      <h2 class="text-lg font-bold text-green-900">Download liberado</h2>
       <p class="text-sm text-green-800 mt-1">
         {{ total }} imóveis de {{ nomeEstado }} prontos para baixar em Excel (.xlsx) ou CSV.
       </p>
@@ -56,7 +56,7 @@
           {{ baixando ? 'Gerando…' : `Baixar planilha de ${nomeEstado} (.xlsx)` }}
         </button>
         <button @click="baixar('csv')" :disabled="baixando"
-          class="px-6 py-2.5 bg-white border border-green-600 text-green-700 hover:bg-green-50 disabled:opacity-50 font-semibold rounded-lg transition-colors">
+          class="px-6 py-2.5 bg-surface border border-green-600 text-green-700 hover:bg-green-50 disabled:opacity-50 font-semibold rounded-lg transition-colors">
           Versão CSV
         </button>
       </div>

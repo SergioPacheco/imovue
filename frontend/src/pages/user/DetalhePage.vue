@@ -10,7 +10,7 @@
 
   <!-- Not found -->
   <div v-else-if="!imovel" class="text-center py-20">
-    <div class="text-5xl mb-4">🔍</div>
+    <div class="empty-icon"><AppIcon name="search" class="w-6 h-6" /></div>
     <h3 class="text-lg font-semibold text-gray-700">Imóvel não encontrado</h3>
     <router-link to="/imoveis" class="btn-primary mt-4 inline-block">Voltar à listagem</router-link>
   </div>
@@ -18,7 +18,7 @@
   <!-- Detalhe -->
   <div v-else>
     <!-- Breadcrumb -->
-    <div class="bg-white border-b border-gray-200">
+    <div class="bg-surface border-b border-gray-200">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
         <button v-if="retorno" @click="voltarPesquisa" class="text-xs font-semibold text-brand-500 hover:text-brand-600 mb-1">← Voltar à pesquisa anterior</button>
         <nav class="flex items-center gap-2 text-sm text-gray-400" aria-label="Breadcrumb">
@@ -41,7 +41,7 @@
           <PropertyImage :tipo="imovel.tipoImovel" :numero="imovel.numeroImovel" :alt="`${imovel.tipoImovel || 'Imóvel'} da CAIXA em ${imovel.cidade}/${imovel.uf}`" size="lg">
             <div class="absolute top-4 left-4 flex gap-2">
               <span v-if="imovel.tipoImovel" class="badge badge-type text-sm">{{ imovel.tipoImovel }}</span>
-              <span v-if="imovel.percentualDesconto && imovel.percentualDesconto > 40" class="badge badge-hot text-sm">🔥 Oportunidade</span>
+              <span v-if="imovel.percentualDesconto && imovel.percentualDesconto > 40" class="badge badge-hot text-sm">Oportunidade</span>
             </div>
           </PropertyImage>
 
@@ -75,9 +75,9 @@
           </div>
 
           <!-- Análise Comparativa -->
-          <div v-if="analise" class="rounded-xl border p-5" :class="analise.classificacao === 'sub' ? 'border-emerald-200 bg-emerald-50' : analise.classificacao === 'sobre' ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-white'">
+          <div v-if="analise" class="rounded-xl border p-5" :class="analise.classificacao === 'sub' ? 'border-emerald-200 bg-emerald-50' : analise.classificacao === 'sobre' ? 'border-amber-200 bg-amber-50' : 'border-gray-200 bg-surface'">
             <h2 class="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-              📊 Análise Comparativa do Bairro
+              <AppIcon name="chart" class="w-5 h-5 text-brand-600" /> Análise comparativa do bairro
             </h2>
             <div class="grid sm:grid-cols-2 gap-4 text-sm">
               <div>
@@ -91,10 +91,10 @@
             </div>
             <div class="mt-3 pt-3 border-t" :class="analise.classificacao === 'sub' ? 'border-emerald-200' : analise.classificacao === 'sobre' ? 'border-amber-200' : 'border-gray-200'">
               <p v-if="analise.classificacao === 'sub'" class="text-sm font-medium text-emerald-800">
-                ✅ Este imóvel está {{ Math.round((1 - analise.ratio) * 100) }}% abaixo da mediana do bairro — possível oportunidade real.
+                Este imóvel está {{ Math.round((1 - analise.ratio) * 100) }}% abaixo da mediana do bairro — possível oportunidade real.
               </p>
               <p v-else-if="analise.classificacao === 'sobre'" class="text-sm font-medium text-amber-800">
-                ⚠️ Este imóvel está {{ Math.round((analise.ratio - 1) * 100) }}% acima da mediana do bairro — o desconto da Caixa pode estar sobre uma avaliação inflada.
+                Este imóvel está {{ Math.round((analise.ratio - 1) * 100) }}% acima da mediana do bairro — o desconto da Caixa pode estar sobre uma avaliação inflada.
               </p>
               <p v-else class="text-sm font-medium text-gray-700">
                 Preço alinhado com a mediana do bairro.
@@ -103,7 +103,7 @@
           </div>
 
           <!-- Histórico de preço observado -->
-          <div v-if="trailSummary" class="bg-white rounded-xl border border-gray-200 p-5">
+          <div v-if="trailSummary" class="bg-surface rounded-xl border border-gray-200 p-5">
             <h2 class="font-semibold text-gray-900 mb-2">Histórico de preço observado</h2>
             <p class="text-xs text-gray-500 mb-3">
               Observado em {{ trailSummary.seen }} de {{ trailSummary.totalCollections }} coleta(s),
@@ -133,8 +133,8 @@
           </div>
 
           <!-- Análise Imovue -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
-            <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">🔎 Análise Imovue</h2>
+          <div class="bg-surface rounded-xl border border-gray-200 p-5 space-y-4">
+            <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2"><AppIcon name="spark" class="w-5 h-5 text-brand-600" /> Análise Imovue</h2>
 
             <!-- Desconto e economia -->
             <div v-if="imovel.percentualDesconto && imovel.valorAvaliacao && imovel.precoVenda" class="grid sm:grid-cols-3 gap-3">
@@ -168,29 +168,29 @@
 
             <!-- Indicações -->
             <div class="grid sm:grid-cols-2 gap-3 text-sm">
-              <div class="flex items-start gap-2 p-3 rounded-lg bg-gray-50">
-                <span>🏦</span>
+              <div class="flex items-start gap-2.5 p-3 rounded-xl bg-gray-50">
+                <AppIcon name="bank" class="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
                 <div>
                   <div class="font-medium text-gray-900">Financiamento</div>
                   <div class="text-gray-500">{{ financingLabel }}</div>
                 </div>
               </div>
-              <div class="flex items-start gap-2 p-3 rounded-lg bg-gray-50">
-                <span>💰</span>
+              <div class="flex items-start gap-2.5 p-3 rounded-xl bg-gray-50">
+                <AppIcon name="shield" class="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
                 <div>
                   <div class="font-medium text-gray-900">Uso de FGTS</div>
                   <div class="text-gray-500">{{ fgtsLabel }}</div>
                 </div>
               </div>
-              <div class="flex items-start gap-2 p-3 rounded-lg bg-gray-50">
-                <span>📋</span>
+              <div class="flex items-start gap-2.5 p-3 rounded-xl bg-gray-50">
+                <AppIcon name="doc" class="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
                 <div>
                   <div class="font-medium text-gray-900">Modalidade</div>
                   <div class="text-gray-500">{{ modalidadeExplicacao }}</div>
                 </div>
               </div>
-              <div class="flex items-start gap-2 p-3 rounded-lg bg-gray-50">
-                <span>🏠</span>
+              <div class="flex items-start gap-2.5 p-3 rounded-xl bg-gray-50">
+                <AppIcon name="home" class="w-5 h-5 text-brand-600 shrink-0 mt-0.5" />
                 <div>
                   <div class="font-medium text-gray-900">Ocupação</div>
                   <div class="text-gray-500">{{ ocupacaoExplicacao }}</div>
@@ -208,34 +208,35 @@
             </div>
 
             <!-- Checklist -->
-            <div class="border border-gray-100 rounded-lg p-4">
-              <h3 class="text-sm font-semibold text-gray-900 mb-2">✅ Checklist antes da compra</h3>
-              <ul class="text-xs text-gray-600 space-y-1">
-                <li>☐ Ler o edital completo no site da Caixa</li>
-                <li>☐ Verificar matrícula atualizada no cartório</li>
-                <li>☐ Confirmar situação de ocupação</li>
-                <li>☐ Calcular custos totais (ITBI + cartório + eventuais débitos)</li>
-                <li>☐ Consultar débitos de IPTU e condomínio</li>
-                <li v-if="isFinanciable">☐ Obter pré-aprovação de crédito</li>
-                <li>☐ Visitar o imóvel externamente</li>
-                <li>☐ Consultar profissional jurídico</li>
+            <div class="border border-gray-100 rounded-xl p-4">
+              <h3 class="text-sm font-semibold text-gray-900 mb-2 flex items-center gap-1.5"><AppIcon name="check-circle" class="w-4 h-4 text-emerald-600" /> Checklist antes da compra</h3>
+              <ul class="text-xs text-gray-600 space-y-1.5">
+                <li class="flex gap-2"><span class="w-3.5 h-3.5 mt-0.5 rounded border border-gray-300 shrink-0"></span>Ler o edital completo no site da Caixa</li>
+                <li class="flex gap-2"><span class="w-3.5 h-3.5 mt-0.5 rounded border border-gray-300 shrink-0"></span>Verificar matrícula atualizada no cartório</li>
+                <li class="flex gap-2"><span class="w-3.5 h-3.5 mt-0.5 rounded border border-gray-300 shrink-0"></span>Confirmar situação de ocupação</li>
+                <li class="flex gap-2"><span class="w-3.5 h-3.5 mt-0.5 rounded border border-gray-300 shrink-0"></span>Calcular custos totais (ITBI + cartório + eventuais débitos)</li>
+                <li class="flex gap-2"><span class="w-3.5 h-3.5 mt-0.5 rounded border border-gray-300 shrink-0"></span>Consultar débitos de IPTU e condomínio</li>
+                <li v-if="isFinanciable" class="flex gap-2"><span class="w-3.5 h-3.5 mt-0.5 rounded border border-gray-300 shrink-0"></span>Obter pré-aprovação de crédito</li>
+                <li class="flex gap-2"><span class="w-3.5 h-3.5 mt-0.5 rounded border border-gray-300 shrink-0"></span>Visitar o imóvel externamente</li>
+                <li class="flex gap-2"><span class="w-3.5 h-3.5 mt-0.5 rounded border border-gray-300 shrink-0"></span>Consultar profissional jurídico</li>
               </ul>
             </div>
 
             <!-- Disclaimer -->
-            <p class="text-xs text-gray-400 leading-relaxed border-t border-gray-100 pt-3">
-              ⚠️ As estimativas acima são calculadas automaticamente com base nos dados disponíveis e não constituem recomendação jurídica, financeira ou de investimento. Valores de ITBI, escritura e registro variam por município e cartório. Consulte sempre o edital oficial e profissionais especializados antes de tomar qualquer decisão.
+            <p class="text-xs text-gray-400 leading-relaxed border-t border-gray-100 pt-3 flex gap-1.5">
+              <AppIcon name="info" class="w-4 h-4 shrink-0 mt-0.5" />
+              <span>As estimativas acima são calculadas automaticamente com base nos dados disponíveis e não constituem recomendação jurídica, financeira ou de investimento. Valores de ITBI, escritura e registro variam por município e cartório. Consulte sempre o edital oficial e profissionais especializados antes de tomar qualquer decisão.</span>
             </p>
           </div>
 
           <!-- Descrição -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5">
+          <div class="bg-surface rounded-xl border border-gray-200 p-5">
             <h2 class="font-semibold text-gray-900 mb-2">Descrição</h2>
             <p class="text-gray-600 text-sm leading-relaxed">{{ imovel.descricao }}</p>
           </div>
 
           <!-- Informações -->
-          <div class="bg-white rounded-xl border border-gray-200 p-5">
+          <div class="bg-surface rounded-xl border border-gray-200 p-5">
             <h2 class="font-semibold text-gray-900 mb-3">Informações</h2>
             <dl class="grid sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
               <div class="flex justify-between py-2 border-b border-gray-100">
@@ -258,10 +259,10 @@
           </div>
 
           <!-- Mapa -->
-          <div v-if="imovel.lat && imovel.lng" class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <div v-if="imovel.lat && imovel.lng" class="bg-surface rounded-xl border border-gray-200 overflow-hidden">
             <div ref="mapEl" class="h-64 w-full"></div>
             <div class="flex items-center justify-between gap-2 px-4 py-2 border-t border-gray-100">
-              <p class="text-xs text-gray-400">📍 {{ geoLabel }} — a posição não comprova o endereço exato nem autoriza visita.</p>
+              <p class="text-xs text-gray-400 flex items-center gap-1"><AppIcon name="pin" class="w-3.5 h-3.5 shrink-0" /> {{ geoLabel }} — a posição não comprova o endereço exato nem autoriza visita.</p>
               <router-link :to="`/mapa?uf=${imovel.uf}&cidade=${encodeURIComponent(imovel.cidade)}&selecao=${encodeURIComponent(imovel.numeroImovel)}`" class="text-xs font-semibold text-brand-500 hover:text-brand-600 shrink-0">Ver nesta região →</router-link>
             </div>
           </div>
@@ -271,7 +272,7 @@
         <div class="lg:col-span-1">
           <div class="sticky top-24 space-y-4">
             <!-- Preço -->
-            <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <div class="bg-surface rounded-xl border border-gray-200 p-5">
               <div v-if="imovel.percentualDesconto" class="mb-3">
                 <span class="badge badge-discount text-base px-3 py-1">-{{ imovel.percentualDesconto }}% de desconto</span>
               </div>
@@ -279,8 +280,8 @@
               <div v-if="imovel.valorAvaliacao" class="mt-1">
                 <span class="text-sm text-gray-400 line-through">Avaliação: R$ {{ fmt(imovel.valorAvaliacao) }}</span>
               </div>
-              <div v-if="imovel.valorAvaliacao && imovel.precoVenda" class="mt-2 text-sm text-success-600 font-medium">
-                Economia de R$ {{ fmt(imovel.valorAvaliacao - imovel.precoVenda) }}
+              <div v-if="economiaVsAvaliacao" class="mt-2 text-sm text-success-600 font-medium">
+                Economia de R$ {{ fmt(economiaVsAvaliacao) }}
               </div>
             </div>
 
@@ -289,25 +290,29 @@
               class="btn-primary w-full text-center block">
               Ver no site oficial ↗
             </a>
-            <a :href="matriculaUrl" target="_blank" rel="noopener"
-              class="btn-secondary w-full text-center block">
-              📄 Ver Matrícula (PDF)
-            </a>
+              <a :href="matriculaUrl" target="_blank" rel="noopener"
+                class="btn-secondary w-full text-center block">
+                Ver matrícula (PDF)
+              </a>
             <!-- Simulações (Etapa 1) -->
-            <div class="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
+            <div class="bg-surface rounded-xl border border-gray-200 p-4 space-y-2">
               <h2 class="text-sm font-bold text-gray-900">Simular este imóvel</h2>
               <router-link :to="ferramentaUrl('financiamento')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
-                🏦 {{ financiamentoCtaLabel }}
+                {{ financiamentoCtaLabel }}
               </router-link>
               <router-link :to="ferramentaUrl('custo-total')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
-                🧮 Calcular custo total
+                Calcular custo total
               </router-link>
               <router-link :to="ferramentaUrl('viabilidade')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
-                📊 Analisar viabilidade
+                Analisar viabilidade
               </router-link>
-              <button @click="alternarComparacao" class="btn-secondary w-full text-center block text-sm"
-                :class="naComparacao ? 'text-brand-600 border-brand-300 bg-brand-50' : ''" :aria-pressed="naComparacao">
-                {{ naComparacao ? '✓ Na comparação' : '⚖️ Comparar' }}
+              <router-link :to="ferramentaUrl('lance')" @click="irFerramenta" class="btn-secondary w-full text-center block text-sm">
+                Calcular lance máximo
+              </router-link>
+              <button @click="alternarComparacao" class="btn-secondary w-full text-center text-sm inline-flex items-center justify-center gap-1.5"
+                :class="naComparacao ? '!text-brand-600 !border-brand-300 !bg-brand-50' : ''" :aria-pressed="naComparacao">
+                <AppIcon name="scale" class="w-4 h-4" />
+                {{ naComparacao ? 'Na comparação' : 'Comparar' }}
               </button>
               <router-link v-if="naComparacao" :to="{ path: '/comparar', query: compareQuery }" @click="irFerramenta" class="btn-primary w-full text-center block text-sm">
                 Comparar agora →
@@ -315,16 +320,17 @@
               <p class="text-[11px] text-gray-400">Cálculos educativos com dados conhecidos pré-preenchidos (editáveis).</p>
             </div>
             <div class="flex gap-2">
-              <button @click="fav.toggle(imovel)" class="flex-1 text-center block transition-all"
-                :class="fav.isFav(imovel.numeroImovel) ? 'bg-red-50 border-red-300 text-red-600 hover:bg-red-100 font-semibold px-5 py-2.5 rounded-lg border' : 'btn-secondary'">
-                {{ fav.isFav(imovel.numeroImovel) ? '❤️ Favoritado' : '🤍 Favoritar' }}
+              <button @click="fav.toggle(imovel)" class="flex-1 text-center transition-all inline-flex items-center justify-center gap-1.5"
+                :class="fav.isFav(imovel.numeroImovel) ? 'bg-red-50 border-red-300 text-red-600 hover:bg-red-100 font-semibold px-5 py-2.5 rounded-xl border' : 'btn-secondary'">
+                <AppIcon name="heart" class="w-4 h-4" :fill="fav.isFav(imovel.numeroImovel) ? 'currentColor' : 'none'" />
+                {{ fav.isFav(imovel.numeroImovel) ? 'Favoritado' : 'Favoritar' }}
               </button>
               <div class="relative">
                 <button @click="showShare = !showShare" aria-label="Compartilhar imóvel" title="Compartilhar imóvel" class="btn-secondary px-3 py-2.5 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-600 transition-all">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
                 </button>
                 <transition enter-active-class="transition ease-out duration-150" enter-from-class="opacity-0 scale-95 translate-y-1" enter-to-class="opacity-100 scale-100 translate-y-0" leave-active-class="transition ease-in duration-100" leave-from-class="opacity-100 scale-100 translate-y-0" leave-to-class="opacity-0 scale-95 translate-y-1">
-                  <div v-show="showShare" class="absolute right-0 mt-2 w-56 bg-white rounded-xl border border-gray-200 shadow-xl z-50 p-2 ring-1 ring-black/5 max-lg:fixed max-lg:right-3 max-lg:bottom-20 max-lg:mt-0">
+                  <div v-show="showShare" class="absolute right-0 mt-2 w-56 bg-surface rounded-xl border border-gray-200 shadow-xl z-50 p-2 ring-1 ring-black/5 max-lg:fixed max-lg:right-3 max-lg:bottom-20 max-lg:mt-0">
                     <div class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-3 pt-1 pb-2">Compartilhar</div>
                     <button v-if="canNativeShare" @click="shareNative" class="flex items-center gap-3 px-3 py-2.5 text-sm text-gray-700 hover:bg-brand-50 hover:text-brand-700 rounded-lg transition-colors w-full text-left">
                       <span class="w-8 h-8 rounded-lg bg-brand-100 flex items-center justify-center text-brand-600">↗</span>
@@ -381,18 +387,17 @@
             </div>
 
             <!-- Afiliado -->
-            <AffiliateCourseCard variant="compact" />
           </div>
         </div>
       </div>
     </div>
 
     <!-- Barra fixa mobile -->
-    <div class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-3 flex gap-2 z-40 shadow-lg">
-      <button @click="fav.toggle(imovel)"
-        class="px-4 py-2.5 rounded-lg border font-semibold text-sm transition-all"
+    <div class="lg:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-gray-200 p-3 flex gap-2 z-40 shadow-lg">
+      <button @click="fav.toggle(imovel)" aria-label="Favoritar imóvel"
+        class="px-4 py-2.5 rounded-xl border font-semibold text-sm transition-colors"
         :class="fav.isFav(imovel.numeroImovel) ? 'bg-red-50 border-red-300 text-red-600' : 'border-gray-300 text-gray-600'">
-        {{ fav.isFav(imovel.numeroImovel) ? '❤️' : '🤍' }}
+        <AppIcon name="heart" class="w-5 h-5" :fill="fav.isFav(imovel.numeroImovel) ? 'currentColor' : 'none'" />
       </button>
       <button @click="showShare = !showShare" aria-label="Compartilhar imóvel" title="Compartilhar imóvel" class="px-4 py-2.5 rounded-lg border border-gray-300 text-gray-600 text-sm">↗</button>
       <a :href="imovel.urlOficial" target="_blank" rel="noopener" @click="trackOfficialClick" class="btn-primary flex-1 text-center text-sm">
@@ -404,11 +409,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { UF_NOMES } from '@/constants/uf'
 import PropertyImage from '@/components/PropertyImage.vue'
-import AffiliateCourseCard from '@/components/AffiliateCourseCard.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { useFavoritos } from '@/composables/useFavoritos'
 import { useExplorationState, type ReturnContext } from '@/composables/useExplorationState'
 import { buildCompareQuery } from '@/composables/useSmartSearch'
@@ -421,6 +426,7 @@ import { summarizeTrail, formatObservedDate, type TrailSummary } from '@/domain/
 import { computeAcquisition, defaultAcquisitionItems } from '@/domain/acquisition/acquisitionCosts'
 import { formatCents } from '@/utils/format'
 import { trackEvent } from '@/services/analytics'
+import { MAP_TILE_URL, MAP_TILE_ATTRIBUTION } from '@/config/map'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -447,9 +453,9 @@ function voltarPesquisa() {
   router.push({ path: retorno.value.path, query: { ...retorno.value.query } })
 }
 
-const ferramentaUrl = (tool: 'financiamento' | 'custo-total' | 'viabilidade') => imovel.value
-  ? `/ferramentas/${tool}?uf=${imovel.value.uf}&imovel=${encodeURIComponent(imovel.value.numeroImovel)}`
-  : `/ferramentas/${tool}`
+const ferramentaUrl = (tool: 'financiamento' | 'custo-total' | 'viabilidade' | 'lance') => imovel.value
+  ? `/ferramentas/${tool === 'lance' ? 'viabilidade?modo=lance&' : `${tool}?`}uf=${imovel.value.uf}&imovel=${encodeURIComponent(imovel.value.numeroImovel)}`
+  : `/ferramentas/${tool === 'lance' ? 'viabilidade?modo=lance' : tool}`
 
 const financiamentoCtaLabel = computed(() => {
   if (!imovel.value) return 'Simular financiamento'
@@ -458,7 +464,11 @@ const financiamentoCtaLabel = computed(() => {
     : 'Simulação de financiamento (genérica)'
 })
 
-function irFerramenta() {
+function irFerramenta(event?: MouseEvent) {
+  const link = event?.currentTarget instanceof HTMLAnchorElement ? event.currentTarget : null
+  const tool = /^\/ferramentas\/(financiamento|custo-total|viabilidade)$/.exec(link?.pathname ?? '')
+  const toolName = tool && new URLSearchParams(link?.search).get('modo') === 'lance' ? 'lance-maximo' : tool?.[1]
+  if (toolName && imovel.value) trackEvent('imovue_property_tool_clicked', { tool_name: toolName, property_id: imovel.value.numeroImovel, property_uf: imovel.value.uf })
   // Retorno à exploração: preserva o contexto anterior; sem contexto, a região do imóvel.
   if (!exp.readReturn() && imovel.value) {
     exp.captureReturn('/mapa', { uf: imovel.value.uf, cidade: imovel.value.cidade })
@@ -479,11 +489,20 @@ function slugify(text: string) {
 const imovel = ref<Imovel | null>(null)
 const loading = ref(true)
 const mapEl = ref<HTMLElement>()
+let detailMap: L.Map | null = null
 const fav = useFavoritos()
 const analise = ref<{ valorM2: number; medianaM2: number; ratio: number; classificacao: 'sub' | 'normal' | 'sobre' } | null>(null)
 const trailSummary = ref<TrailSummary | null>(null)
 
 const fmt = (v: number | null) => v ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '-'
+
+/** Economia real sobre a avaliação; null quando não há desconto positivo. */
+const economiaVsAvaliacao = computed(() => {
+  const im = imovel.value
+  if (!im?.valorAvaliacao || !im?.precoVenda) return null
+  const diff = im.valorAvaliacao - im.precoVenda
+  return diff > 0 ? diff : null
+})
 
 const showShare = ref(false)
 const linkCopiado = ref(false)
@@ -592,6 +611,21 @@ const ocupacaoExplicacao = computed(() => {
 onMounted(async () => {
   canNativeShare.value = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   retorno.value = exp.readReturn()
+  await carregar()
+})
+
+/** Navegação interna detalhe→detalhe reutiliza o componente: recarrega tudo. */
+watch(() => [props.numero, route.query.uf], () => { void carregar() })
+
+let versaoCarga = 0
+async function carregar() {
+  const versao = ++versaoCarga
+  teardownDetailMap()
+  loading.value = true
+  imovel.value = null
+  analise.value = null
+  trailSummary.value = null
+  score.value = 0
   try {
     const ufHint = typeof route.query.uf === 'string' ? route.query.uf.toUpperCase() : ''
     const uf = Object.prototype.hasOwnProperty.call(UF_NOMES, ufHint) ? ufHint : store.ufSelecionada
@@ -607,8 +641,11 @@ onMounted(async () => {
         if (found) { imovel.value = found; store.ufSelecionada = u; break }
       }
     }
-  } finally { loading.value = false }
-  if (imovel.value) {
+  } finally {
+    if (versao === versaoCarga) loading.value = false
+    else return // navegação rápida: resposta atrasada descartada
+  }
+  if (imovel.value && versao === versaoCarga) {
     trackEvent('imovue_property_view', {
       property_id: imovel.value.numeroImovel,
       property_uf: imovel.value.uf,
@@ -620,13 +657,15 @@ onMounted(async () => {
       property_financing: imovel.value.financiamento,
     })
     analise.value = await dataService.getAnalisePreco(imovel.value)
+    if (versao !== versaoCarga) return
     const hist = await dataService.getHistorico()
     const trail = hist?.properties[imovel.value.numeroImovel]
     if (hist && trail) trailSummary.value = summarizeTrail(trail, hist.collections)
+    if (versao !== versaoCarga) return
     const stats = await dataService.estatisticas(imovel.value.uf)
-    score.value = dataService.calcScore(imovel.value, stats.precoMedio)
+    if (versao === versaoCarga) score.value = dataService.calcScore(imovel.value, stats.precoMedio)
   }
-})
+}
 
 function trackOfficialClick() {
   if (!imovel.value) return
@@ -642,12 +681,23 @@ function trackOfficialClick() {
 useSeoHead(() => loading.value ? null : imovel.value ? getImovelSeo(imovel.value) : getNotFoundSeo(`/imovel/${props.numero}`))
 
 watch(imovel, async (im) => {
+  teardownDetailMap()
   if (!im?.lat || !im?.lng) return
   await nextTick()
-  if (!mapEl.value) return
+  if (!mapEl.value || imovel.value !== im) return // navegação rápida: ignora mapa atrasado
   await initLeaflet()
-  const map = L.map(mapEl.value).setView([im.lat, im.lng], 15)
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map)
-  L.marker([im.lat, im.lng]).addTo(map)
+  if (imovel.value !== im || !mapEl.value) return
+  detailMap = L.map(mapEl.value).setView([im.lat, im.lng], 15)
+  L.tileLayer(MAP_TILE_URL, { attribution: MAP_TILE_ATTRIBUTION }).addTo(detailMap)
+  L.marker([im.lat, im.lng]).addTo(detailMap)
 })
+
+function teardownDetailMap() {
+  if (detailMap) {
+    detailMap.remove()
+    detailMap = null
+  }
+}
+
+onUnmounted(() => teardownDetailMap())
 </script>

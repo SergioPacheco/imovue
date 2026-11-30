@@ -372,7 +372,7 @@ function renderToolBody(path) {
     <h2>Como funciona</h2>
     <ul><li>Informe compra, despesas, financiamento, revenda e imposto (ou marque-o como desconhecido para resultado parcial).</li>
     <li>Compare cenários com diferenças explícitas de premissas; exporte o estudo em JSON versionado.</li></ul>
-    <p>Sem TIR anualizada e sem cálculo tributário definitivo. <a href="/ferramentas/custo-total">Custo total</a> · <a href="/ferramentas/financiamento">Financiamento</a></p>`,
+    <p>TIR mensal/anualizada sem substituir custo de oportunidade; sem cálculo tributário definitivo. <a href="/ferramentas/custo-total">Custo total</a> · <a href="/ferramentas/financiamento">Financiamento</a></p>`,
   }
   return `<main class="seo-static-page">${bodies[path] || ''}</main>`
 }

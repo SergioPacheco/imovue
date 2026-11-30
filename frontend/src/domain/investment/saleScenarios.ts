@@ -37,6 +37,10 @@ function percentToFraction(percent: string): string {
 
 /** Aplica overrides sobre cópia explícita do base. Retorna o DTO efetivo. */
 export function applyScenario(base: ResaleInputDto, overrides: ScenarioOverrides): ResaleInputDto {
+  if (typeof overrides !== 'object' || overrides === null || Array.isArray(overrides)) throw new Error('Overrides inválidos.')
+  const allowed = ['precoVendaCents', 'mes', 'reformaCents', 'desocupacaoCents', 'manutencaoMensalCents', 'despesasFixasCents', 'despesasPercentual', 'impostoCents', 'sistemaFinanciamento', 'prazoFinanciamento', 'taxaFinanciamentoPercent']
+  if (Object.keys(overrides).some(key => !allowed.includes(key))) throw new Error('Premissa de cenário não suportada.')
+  if (!base.financiamento.input && ['sistemaFinanciamento', 'prazoFinanciamento', 'taxaFinanciamentoPercent'].some(key => key in overrides)) throw new Error('Premissa de financiamento exige compra financiada.')
   const next = clone(base)
   if (overrides.precoVendaCents !== undefined) next.venda.precoCents = overrides.precoVendaCents
   if (overrides.mes !== undefined) next.venda.mes = overrides.mes

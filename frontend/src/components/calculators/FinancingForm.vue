@@ -59,6 +59,8 @@ const props = defineProps<{
   form: FinancingFormState
   errors: ValidationError[]
   prefill: PropertySnapshotRef | null
+  /** Erros de campo aparecem só após interação (abertura genérica não grita). */
+  touched: boolean
 }>()
 const emit = defineEmits<{ (e: 'change', patch: Partial<FinancingFormState>): void }>()
 
@@ -67,23 +69,7 @@ function update<K extends keyof FinancingFormState>(key: K, value: string) {
 }
 
 function errorFor(field: string): string {
+  if (!props.touched) return ''
   return props.errors.find(e => e.field === field)?.message ?? ''
 }
 </script>
-
-<style>
-.view-btn {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  color: #4b5563;
-  background: white;
-}
-.view-btn-active {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-  color: white;
-}
-</style>

@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-[calc(100vh-64px)] flex flex-col">
     <!-- Barra da exploração -->
-    <div class="bg-white border-b border-gray-200 px-4 py-2 shrink-0">
+    <div class="bg-surface border-b border-gray-200 px-4 py-2 shrink-0">
       <div class="flex items-center gap-2 flex-wrap">
         <nav class="flex items-center gap-1.5 text-xs text-gray-400" aria-label="Nível geográfico">
           <button @click="voltarBrasil" class="hover:text-brand-500 font-medium">Brasil</button>
@@ -35,12 +35,13 @@
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <h2 class="text-2xl font-extrabold text-gray-900">Explore o Brasil pelo mapa</h2>
         <p class="text-sm text-gray-500 mt-1">Escolha um estado para ver cidades e imóveis. Resumos gerais da coleta — selecione a região para filtrar.</p>
+        <NationalMap v-if="resumo" :summary="resumo" @select="escolherUf" />
         <div v-if="loadingResumo" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
           <div v-for="i in 8" :key="i" class="skeleton h-24 rounded-xl"></div>
         </div>
         <div v-else-if="resumo" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-6">
           <button v-for="r in resumo.porUf" :key="r.uf" @click="escolherUf(r.uf)"
-            class="bg-white border border-gray-200 rounded-xl p-4 text-left hover:border-brand-300 hover:shadow-sm transition-all">
+            class="bg-surface border border-gray-200 rounded-xl p-4 text-left hover:border-brand-300 hover:shadow-sm transition-all">
             <div class="font-bold text-gray-900">{{ r.uf }}</div>
             <div class="text-xs text-gray-500 mt-1">{{ r.total.toLocaleString('pt-BR') }} imóveis · {{ r.comLocalizacao.toLocaleString('pt-BR') }} no mapa</div>
             <div class="text-xs text-green-700 mt-0.5">até {{ r.maiorDesconto }}% de desconto</div>
@@ -54,9 +55,9 @@
     </div>
 
     <!-- Exploração da UF -->
-    <div v-else class="flex-1 flex flex-col min-h-0">
+    <div v-else class="flex-1 md:flex-none flex flex-col min-h-0 md:h-[calc(100vh-4rem)] md:h-[calc(100dvh-4rem)] md:overflow-hidden">
       <!-- Filtros compartilhados -->
-      <div class="bg-white border-b border-gray-200 px-4 py-2 shrink-0">
+      <div class="bg-surface border-b border-gray-200 px-4 py-2 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
           <select v-model="ufSel" class="text-xs border border-gray-200 rounded px-2 py-1 font-medium" aria-label="Estado">
             <option v-for="u in ufsDisponiveis" :key="u" :value="u">{{ u }}</option>
@@ -102,14 +103,15 @@
         </div>
         <p class="text-[11px] text-gray-400 mt-1">{{ legendMeta.legend }} {{ legendMeta.methodology }}</p>
 
-        <!-- Seleção espacial (Etapa 0d) -->
-        <div class="flex items-center gap-2 flex-wrap mt-2 text-xs border-t border-gray-100 pt-2">
+        <details class="mt-2 border-t border-gray-100 pt-2 text-xs" :open="drawMode !== 'off' || showRegions || showSaved || exp.regions.value.length > 0">
+        <summary class="cursor-pointer font-semibold text-gray-600 select-none">Área, regiões e pesquisas salvas</summary>
+        <div class="flex items-center gap-2 flex-wrap mt-2">
           <span class="font-semibold text-gray-500">Área:</span>
           <template v-if="drawMode === 'off'">
             <button @click="startDraw" class="link-btn">Desenhar polígono</button>
             <button @click="drawMode = 'radius'" class="link-btn">Raio</button>
             <button @click="showRegions = !showRegions" class="link-btn" :aria-expanded="showRegions">Regiões ({{ exp.regions.value.length }}/{{ MAX_REGIONS }})</button>
-            <button @click="showSaved = !showSaved; refreshSaved()" class="link-btn" :aria-expanded="showSaved">Pesquisas salvas</button>
+            <button @click="showSaved = !showSaved" class="link-btn" :aria-expanded="showSaved">Pesquisas salvas</button>
           </template>
           <template v-else-if="drawMode === 'polygon'">
             <span class="text-gray-600">Toque no mapa ({{ draftVertices.length }}/{{ MAX_VERTICES }} vértices).</span>
@@ -135,7 +137,7 @@
           <h3 class="font-bold text-gray-900 mb-2">Regiões da pesquisa (união, sem duplicatas)</h3>
           <p v-if="!exp.regions.value.length" class="text-gray-500">Nenhuma região: valem filtros + viewport. Posições aproximadas; bairro/cidade por nome do catálogo, sem limite oficial.</p>
           <ul v-else class="space-y-1 mb-2">
-            <li v-for="r in exp.regions.value" :key="r.id" class="flex items-center gap-2 bg-white border border-gray-200 rounded px-2 py-1">
+            <li v-for="r in exp.regions.value" :key="r.id" class="flex items-center gap-2 bg-surface border border-gray-200 rounded px-2 py-1">
               <span class="flex-1">{{ regionLabel(r) }}</span>
               <button v-if="r.kind === 'polygon'" @click="startEdit(r)" class="link-btn">Editar</button>
               <button @click="exp.removeRegion(r.id)" class="link-btn" :aria-label="`Remover ${regionLabel(r)}`">Remover</button>
@@ -151,29 +153,8 @@
           </div>
         </div>
 
-        <div v-if="showSaved" class="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs">
-          <h3 class="font-bold text-gray-900 mb-2">Pesquisas salvas neste navegador</h3>
-          <div class="flex items-center gap-2 mb-2">
-            <input v-model="saveName" placeholder="Nome da pesquisa atual" maxlength="80" class="text-xs border border-gray-200 rounded px-2 py-1 flex-1" />
-            <button @click="saveCurrent" class="link-btn font-bold">Salvar</button>
-          </div>
-          <p v-if="!savedList.length" class="text-gray-500">Nenhuma pesquisa salva. Salvar é explícito e local — não envia notificações.</p>
-          <ul v-else class="space-y-1">
-            <li v-for="s in savedList" :key="s.id" class="flex items-center gap-2 bg-white border border-gray-200 rounded px-2 py-1 flex-wrap">
-              <template v-if="editingNameId === s.id">
-                <input v-model="editingNameValue" maxlength="80" class="text-xs border border-gray-200 rounded px-2 py-1 flex-1" />
-                <button @click="confirmRename(s)" class="link-btn">OK</button>
-              </template>
-              <template v-else>
-                <span class="flex-1"><strong>{{ s.nome }}</strong> <span class="text-gray-400">· {{ s.uf }} · {{ s.regions.length }} regiões · {{ new Date(s.savedAt).toLocaleDateString('pt-BR') }}</span></span>
-                <button @click="applySavedSearch(s)" class="link-btn font-bold">Abrir</button>
-                <button @click="startRename(s)" class="link-btn">Renomear</button>
-                <button @click="exportSavedSearch(s)" class="link-btn">Exportar</button>
-                <button @click="deleteSaved(s)" class="link-btn">Excluir</button>
-              </template>
-            </li>
-          </ul>
-        </div>
+        <SavedSearchesPanel v-if="showSaved" @apply="applySavedSearch" />
+        </details>
 
         <div v-if="(exp.modo.value as MapMode) === 'preco-m2'" class="mt-2 bg-gray-50 border border-gray-200 rounded-lg p-3 text-xs">
           <h3 class="font-bold text-gray-900 mb-1">Medianas de R$/m² por cidade+tipo (mín. 5 válidos)</h3>
@@ -206,18 +187,18 @@
       <div v-else-if="loading" class="p-6 text-center text-sm text-gray-500">Carregando imóveis…</div>
 
       <!-- Lista + mapa -->
-      <div v-else class="flex-1 flex min-h-0 md:grid md:grid-cols-[400px_1fr]">
+      <div v-else class="relative flex-1 flex min-h-0 md:grid md:grid-cols-[400px_1fr] md:overflow-hidden">
         <!-- Lista (sempre acessível: teclado, leitor de tela, sem coordenadas) -->
         <section :class="exp.view.value === 'lista' ? 'flex-1 overflow-auto' : 'hidden'"
           class="md:flex md:flex-col md:min-h-0 md:border-r md:border-gray-200 bg-gray-50" aria-label="Resultados">
-          <div class="p-3 space-y-2 overflow-auto">
+          <div class="p-3 space-y-2 overflow-auto min-h-0">
             <div v-if="!lista.length && !semPosicaoVisiveis.length" class="text-center py-10 text-sm text-gray-500">
               Nenhum imóvel para estes filtros. Ajuste os critérios ou limpe a área.
             </div>
             <article v-for="im in lista" :key="im.numeroImovel"
-              class="bg-white border rounded-xl p-3"
+              class="bg-surface border rounded-xl p-3"
               :class="isSelected(im) ? 'border-brand-500 ring-1 ring-brand-200' : 'border-gray-200'">
-              <button @click="onSelect(im, 'lista')" class="w-full text-left"
+              <button @click="onSelect(im, 'lista', $event)" class="w-full text-left"
                 :aria-current="isSelected(im) ? 'true' : undefined">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="text-sm font-semibold text-gray-900">{{ im.tipoImovel || 'Imóvel' }} em {{ im.cidade }}</span>
@@ -232,17 +213,17 @@
                 {{ exp.isCompared(im.numeroImovel) ? '✓ Na comparação' : '+ Comparar' }}
               </button>
             </article>
-            <button v-if="visiveis < filtradosOrdenados.length" @click="visiveis += 60"
+            <button v-if="visiveis < posicionados.length" @click="visiveis += 60"
               class="w-full text-center text-xs font-medium text-brand-500 hover:text-brand-600 py-2">
-              Mostrar mais ({{ filtradosOrdenados.length - visiveis }} restantes)
+              Mostrar mais ({{ posicionados.length - visiveis }} restantes)
             </button>
             <div v-if="semPosicaoVisiveis.length" class="pt-2">
               <h3 class="text-xs font-semibold text-gray-500 px-1 mb-1">Sem posição no mapa ({{ contagens.semPosicao }}) — presença na área não pode ser confirmada</h3>
               <div class="space-y-2">
                 <article v-for="im in semPosicaoVisiveis" :key="im.numeroImovel"
-                  class="bg-white border border-dashed rounded-xl p-3"
+                  class="bg-surface border border-dashed rounded-xl p-3"
                   :class="isSelected(im) ? 'ring-1 ring-brand-200 border-brand-500' : 'border-gray-300'">
-                  <button @click="onSelect(im, 'lista')" class="w-full text-left">
+                  <button @click="onSelect(im, 'lista', $event)" class="w-full text-left">
                     <span class="text-sm font-semibold text-gray-900">{{ im.tipoImovel || 'Imóvel' }} em {{ im.cidade }} — {{ im.bairro }}</span>
                     <p class="text-sm font-bold text-gray-900 mt-1">R$ {{ (im.precoVenda ?? 0).toLocaleString('pt-BR') }}</p>
                   </button>
@@ -252,26 +233,30 @@
                   </button>
                 </article>
               </div>
+              <button v-if="semPosicaoLimit < contagens.semPosicao" @click="semPosicaoLimit += 20"
+                class="w-full text-xs text-brand-500 py-2">Mostrar mais sem posição ({{ contagens.semPosicao - semPosicaoLimit }} restantes)</button>
             </div>
-            <router-link :to="{ path: '/imoveis', query: listaQuery }" class="block text-center text-xs text-brand-500 hover:text-brand-600 py-3">
+            <button @click="abrirLista" class="block w-full text-center text-xs text-brand-500 hover:text-brand-600 py-3">
               Abrir estes filtros na listagem →
-            </router-link>
+            </button>
           </div>
         </section>
 
         <!-- Mapa -->
         <section :class="exp.view.value === 'mapa' ? 'flex-1 relative min-h-[60vh]' : 'hidden'"
           class="md:block md:relative md:min-h-0" aria-label="Mapa de imóveis">
-          <div ref="mapEl" class="absolute inset-0 z-0" role="application" aria-label="Mapa interativo dos imóveis filtrados"></div>
+          <div ref="mapEl" tabindex="0" class="absolute inset-0 z-0" role="application" aria-label="Mapa interativo dos imóveis filtrados"></div>
           <p v-if="tileError" class="absolute top-2 left-2 right-2 sm:right-auto z-10 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-lg px-3 py-2" role="alert">
             Mapa indisponível no momento — a lista continua funcionando. <button class="underline font-medium" @click="recarregarTiles">Tentar novamente</button>
           </p>
-          <p v-if="!contagens.posicionados" class="absolute top-2 left-2 z-10 bg-white/90 text-xs text-gray-500 rounded-lg px-3 py-2">
+          <p v-if="!contagens.posicionados" class="absolute top-2 left-2 z-10 bg-surface/90 text-xs text-gray-500 rounded-lg px-3 py-2">
             Sem posições para exibir — use a lista. Zoom não converte aproximação em endereço exato.
           </p>
 
+
+        </section>
           <!-- Painel do imóvel selecionado -->
-          <div v-if="selecionado" ref="panelRef" tabindex="-1"            class="absolute z-20 bg-white border border-gray-200 shadow-xl rounded-xl p-4
+          <div v-if="selecionado" ref="panelRef" tabindex="-1"            class="fixed sm:absolute z-20 bg-surface border border-gray-200 shadow-xl rounded-xl p-4
                    left-2 right-2 bottom-2 max-h-[55%] overflow-auto
                    sm:left-auto sm:right-3 sm:top-3 sm:bottom-auto sm:w-80 sm:max-h-[calc(100%-1.5rem)]" role="dialog" aria-label="Imóvel selecionado">
             <div class="flex items-start justify-between gap-2">
@@ -294,18 +279,20 @@
               <div v-if="coincidentes > 1" class="flex justify-between"><dt>Nesta referência</dt><dd class="font-medium">{{ coincidentes }} imóveis (ponto aproximado compartilhado)</dd></div>
             </dl>
             <div class="flex gap-2 mt-3">
-              <button @click="fav.toggle(selecionado)" class="btn-secondary flex-1 text-sm"
-                :class="fav.isFav(selecionado.numeroImovel) ? 'text-red-600 border-red-300 bg-red-50' : ''">
-                {{ fav.isFav(selecionado.numeroImovel) ? '❤️ Favoritado' : '🤍 Favoritar' }}
+              <button @click="fav.toggle(selecionado)" class="btn-secondary flex-1 text-sm inline-flex items-center justify-center gap-1.5"
+                :class="fav.isFav(selecionado.numeroImovel) ? '!text-red-600 !border-red-300 !bg-red-50' : ''">
+                <svg class="w-4 h-4" :fill="fav.isFav(selecionado.numeroImovel) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+                {{ fav.isFav(selecionado.numeroImovel) ? 'Favoritado' : 'Favoritar' }}
               </button>
               <router-link :to="`/imovel/${selecionado.numeroImovel}?uf=${selecionado.uf}`" @click="irDetalhe" class="btn-primary flex-1 text-center text-sm">Detalhes →</router-link>
             </div>
             <div class="flex gap-2 mt-2">
-              <router-link :to="`/ferramentas/custo-total?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs">🧮 Custo total</router-link>
-              <router-link :to="`/ferramentas/financiamento?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs" :title="financiamentoTitle">🏦 {{ financiamentoCta }}</router-link>
+              <router-link :to="`/ferramentas/custo-total?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs">Custo total</router-link>
+              <router-link :to="`/ferramentas/financiamento?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs" :title="financiamentoTitle">{{ financiamentoCta }}</router-link>
             </div>
-            <div class="mt-2">
-              <router-link :to="`/ferramentas/viabilidade?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary w-full text-center text-xs">📊 Analisar viabilidade</router-link>
+            <div class="flex gap-2 mt-2">
+              <router-link :to="`/ferramentas/viabilidade?uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs">Analisar viabilidade</router-link>
+              <router-link :to="`/ferramentas/viabilidade?modo=lance&uf=${selecionado.uf}&imovel=${encodeURIComponent(selecionado.numeroImovel)}`" @click="irDetalhe" class="btn-secondary flex-1 text-center text-xs">Lance máximo</router-link>
             </div>
             <button @click="exp.toggleCompare(selecionado.numeroImovel, selecionado.uf)" :aria-pressed="exp.isCompared(selecionado.numeroImovel)"
               class="mt-2 w-full text-center text-xs font-semibold rounded-lg border px-3 py-2"
@@ -313,14 +300,13 @@
               {{ exp.isCompared(selecionado.numeroImovel) ? '✓ Na comparação' : '+ Comparar este imóvel' }}
             </button>
           </div>
-        </section>
       </div>
     </div>
 
     <!-- Barra de comparação -->
-    <div v-if="exp.compare.value.length" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-gray-900 text-white rounded-full shadow-xl px-4 py-2 flex items-center gap-3 no-print">
+    <div v-if="exp.compare.value.length" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 bg-brand-800 text-white rounded-full shadow-xl px-4 py-2 flex items-center gap-3 no-print">
       <span class="text-xs font-semibold">{{ exp.compare.value.length }}/3 na comparação</span>
-      <button @click="irComparar" :disabled="exp.compare.value.length < 2" class="text-xs font-bold bg-white text-gray-900 rounded-full px-3 py-1 disabled:opacity-50">
+      <button @click="irComparar" :disabled="exp.compare.value.length < 2" class="text-xs font-bold bg-surface text-gray-900 rounded-full px-3 py-1 disabled:opacity-50">
         Comparar →
       </button>
       <button @click="exp.clearCompare()" class="text-xs text-gray-300 hover:text-white" aria-label="Limpar comparação">×</button>
@@ -342,6 +328,9 @@ import { searchToQuery, describeSearch, parseExplorationQuery, buildCompareQuery
 import { calcScore, averagePrice } from '@/domain/score/score'
 import { MODE_META, MAP_MODES, pinMetric, scoreBand } from '@/domain/exploration/modes'
 import { splitByBounds, type Bounds } from '@/domain/exploration/viewport'
+import { explorationFilters, spatialResults } from '@/domain/exploration/results'
+import NationalMap from '@/components/exploration/NationalMap.vue'
+import { MAP_TILE_URL, MAP_TILE_ATTRIBUTION } from '@/config/map'
 import {
   applyRegions,
   MAX_REGIONS,
@@ -352,7 +341,8 @@ import {
   type Region,
 } from '@/domain/spatial/regions'
 import { cityPriceMedians, concentrationByCity, unitPrice } from '@/domain/spatial/aggregates'
-import { deleteSearch, exportSearch, listSavedSearches, renameSearch, saveSearch, type SavedSearch } from '@/services/savedSearches'
+import type { SavedSearch } from '@/services/savedSearches'
+import SavedSearchesPanel from '@/components/exploration/SavedSearchesPanel.vue'
 import { getFinancingStatus, getFgtsStatus, getOccupancyStatus, getGeoPrecision, geoPrecisionLabel } from '@/domain/property/knowledge'
 import type { Imovel, ResumoBrasil, MapMode } from '@/types'
 import L from 'leaflet'
@@ -382,6 +372,7 @@ const loading = ref(false)
 const loadError = ref(false)
 const tileError = ref(false)
 const visiveis = ref(60)
+const semPosicaoLimit = ref(20)
 const mapEl = ref<HTMLElement>()
 const panelRef = ref<HTMLElement>()
 
@@ -395,6 +386,7 @@ let suppressMove = false
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let requestVersion = 0
 let syncing = false
+let selectionOrigin: HTMLElement | null = null
 
 const ufSel = computed({
   get: () => exp.uf.value,
@@ -412,7 +404,7 @@ const coletaLabel = computed(() => coletaRef.value
 /* ---------- filtros / partição ---------- */
 
 const baseFiltrados = computed(() => {
-  const { scoreMin: _s, ...rest } = exp.filtros
+  const { scoreMin: _s, ...rest } = explorationFilters(exp.filtros, exp.regions.value)
   const filtered = filterProperties(all.value, rest)
   if (typeof exp.filtros.scoreMin === 'number') {
     return filterByScoreMin(filtered, im => scores.value.get(im.numeroImovel) ?? calcScore(im, ufAvg.value), exp.filtros.scoreMin)
@@ -423,21 +415,16 @@ const baseFiltrados = computed(() => {
 const filtradosOrdenados = computed(() => sortProperties(baseFiltrados.value, exp.filtros.sort))
 /* Regiões (união) antes do recorte de viewport; sem regiões, equivale ao conjunto filtrado. */
 const regioned = computed(() => applyRegions(filtradosOrdenados.value, exp.regions.value))
-const particao = computed(() => {
-  const b = exp.bounds.value
-  if (!b) return { inside: regioned.value.inside, outside: [] as typeof regioned.value.inside, unpositioned: regioned.value.unpositioned }
-  const split = splitByBounds(regioned.value.inside, b)
-  return { inside: split.inside, outside: split.outside, unpositioned: [...split.unpositioned, ...regioned.value.unpositioned] }
-})
+const particao = computed(() => spatialResults(filtradosOrdenados.value, exp.regions.value, exp.bounds.value))
 const posicionados = computed(() => particao.value.inside.filter(im => im.lat != null && im.lng != null))
-const lista = computed(() => filtradosOrdenados.value.filter(im => im.lat != null && im.lng != null).slice(0, visiveis.value))
-const semPosicaoVisiveis = computed(() => particao.value.unpositioned.slice(0, 20))
+const lista = computed(() => posicionados.value.slice(0, visiveis.value))
+const semPosicaoVisiveis = computed(() => particao.value.unpositioned.slice(0, semPosicaoLimit.value))
 
 const contagens = computed(() => ({
   filtrados: filtradosOrdenados.value.length,
   posicionados: posicionados.value.length,
   semPosicao: particao.value.unpositioned.length,
-  noRecorte: exp.bounds.value ? particao.value.inside.length : filtradosOrdenados.value.length,
+  noRecorte: particao.value.inside.length,
 }))
 
 const legendMeta = computed(() => MODE_META[exp.modo.value as MapMode] ?? MODE_META.oportunidades)
@@ -455,8 +442,9 @@ function metric(im: Imovel) {
 }
 
 /* Etapa 0d · agregados do modo (medianas e concentração sobre o filtrado). */
-const medians = computed(() => cityPriceMedians(filtradosOrdenados.value))
-const concentration = computed(() => concentrationByCity(filtradosOrdenados.value))
+const metricUniverse = computed(() => [...particao.value.inside, ...particao.value.unpositioned])
+const medians = computed(() => cityPriceMedians(metricUniverse.value))
+const concentration = computed(() => concentrationByCity(metricUniverse.value))
 
 /* ---------- seleção / painel ---------- */
 
@@ -495,8 +483,9 @@ function isSelected(im: Imovel) {
   return exp.selection.value?.numero === im.numeroImovel
 }
 
-function onSelect(im: Imovel, origin: 'mapa' | 'lista') {
+function onSelect(im: Imovel, origin: 'mapa' | 'lista', event?: MouseEvent) {
   void origin
+  selectionOrigin = event?.currentTarget instanceof HTMLElement ? event.currentTarget : mapEl.value ?? null
   exp.select(im.numeroImovel, im.uf)
   if (im.lat != null && im.lng != null && map) {
     suppressMove = true
@@ -514,16 +503,38 @@ function onSelect(im: Imovel, origin: 'mapa' | 'lista') {
 function fecharPainel() {
   exp.clearSelection()
   syncUrl()
-  mapEl.value?.focus()
+  nextTick(() => { if (selectionOrigin?.isConnected) selectionOrigin.focus(); else mapEl.value?.focus() })
 }
 
-function irDetalhe() {
+async function irDetalhe(event?: MouseEvent) {
+  if (map) exp.camera.value = { lat: map.getCenter().lat, lng: map.getCenter().lng, zoom: map.getZoom() }
+  const path = event?.currentTarget instanceof HTMLAnchorElement ? event.currentTarget.pathname : ''
+  const tool = /^\/ferramentas\/([a-z-]+)$/.exec(path)
+  if (tool && selecionado.value) trackEvent('imovue_property_tool_clicked', { tool_name: tool[1], property_id: selecionado.value.numeroImovel, property_uf: selecionado.value.uf })
   exp.captureReturn(route.path, exp.toQuery())
+  const anchor = event?.currentTarget instanceof HTMLAnchorElement ? event.currentTarget : null
+  if (anchor && event && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+    event.preventDefault()
+    const destination = anchor.pathname + anchor.search + anchor.hash
+    const origin = exp.readReturn()!
+    await router.replace({ path: origin.path, query: origin.query })
+    await router.push(destination)
+  }
 }
 
-function irComparar() {
+async function irComparar() {
   exp.captureReturn(route.path, exp.toQuery())
-  router.push({ path: '/comparar', query: buildCompareQuery(exp.compare.value) })
+  const origin = exp.readReturn()!
+  await router.replace({ path: origin.path, query: origin.query })
+  await router.push({ path: '/comparar', query: buildCompareQuery(exp.compare.value) })
+}
+
+function abrirLista() {
+  if (map) exp.camera.value = { lat: map.getCenter().lat, lng: map.getCenter().lng, zoom: map.getZoom() }
+  exp.setView('lista')
+  exp.captureReturn('/imoveis', exp.toQuery())
+  const target = exp.readReturn()
+  if (target) router.push({ path: target.path, query: target.query })
 }
 
 const financiamentoCta = computed(() => {
@@ -555,6 +566,9 @@ function escolherUf(next: string) {
 }
 
 function voltarBrasil() {
+  ++requestVersion
+  loading.value = false
+  teardownMap()
   exp.setUf('')
   store.ufSelecionada = ''
   syncUrl()
@@ -607,7 +621,9 @@ function currentBounds(): Bounds | null {
 }
 
 function onMoveEnd() {
+  if (map) exp.camera.value = { lat: map.getCenter().lat, lng: map.getCenter().lng, zoom: map.getZoom() }
   if (suppressMove || !map || !exp.uf.value) return
+  if (exp.regions.value.length) return
   if (!exp.autoUpdate.value) return
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
@@ -617,6 +633,7 @@ function onMoveEnd() {
 }
 
 function buscarNestaArea() {
+  if (exp.regions.value.length) { exp.notice.value = 'Remova as regiões selecionadas para buscar pela área visível.'; return }
   exp.bounds.value = currentBounds()
   trackEvent('imovue_map_area_applied', { mode: exp.modo.value, action: 'manual' })
 }
@@ -723,12 +740,12 @@ function renderMarkers() {
   cluster = (L as any).markerClusterGroup({ maxClusterRadius: 40 })
   for (const im of items) {
     const score = scores.value.get(im.numeroImovel) ?? calcScore(im, ufAvg.value)
-    const m = pinMetric(im, score, exp.modo.value as MapMode)
+    const m = metric(im)
     const selected = isSelected(im)
     const faved = fav.isFav(im.numeroImovel)
     const icon = L.divIcon({
       className: '',
-      html: `<div class="price-tag ${m.hot ? 'hot' : ''} ${selected ? 'selected' : ''}">R$ ${formatPrice(im.precoVenda)}${faved ? ' ♥' : ''}</div><div class="metric-tag">${m.secondary}</div>`,
+      html: `<div class="price-tag ${m.hot ? 'hot' : ''} ${selected ? 'selected' : ''} ${faved ? 'faved' : ''}">R$ ${formatPrice(im.precoVenda)}</div><div class="metric-tag">${m.secondary}</div>`,
       iconSize: [78, 42],
       iconAnchor: [39, 42],
     })
@@ -764,10 +781,14 @@ function ensureMap() {
   if (!mapEl.value) return
   if (map && mapContainer !== mapEl.value) teardownMap()
   if (map) return
-  map = L.map(mapEl.value).setView([-15.78, -47.93], 4)
+  suppressMove = true
+  map = L.map(mapEl.value)
+  const camera = exp.camera.value
+  map.setView(camera ? [camera.lat, camera.lng] : [-15.78, -47.93], camera?.zoom ?? 4)
+  setTimeout(() => { suppressMove = false }, 500)
   mapContainer = mapEl.value
-  tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap',
+  tileLayer = L.tileLayer(MAP_TILE_URL, {
+    attribution: MAP_TILE_ATTRIBUTION,
   })
   tileLayer.on('tileerror', () => { tileError.value = true })
   tileLayer.addTo(map)
@@ -782,8 +803,8 @@ function recarregarTiles() {
   if (!map || !tileLayer) return
   tileError.value = false
   map.removeLayer(tileLayer)
-  tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap',
+  tileLayer = L.tileLayer(MAP_TILE_URL, {
+    attribution: MAP_TILE_ATTRIBUTION,
   })
   tileLayer.on('tileerror', () => { tileError.value = true })
   tileLayer.addTo(map)
@@ -798,11 +819,7 @@ const radiusKm = ref(5)
 const editingId = ref<string | null>(null)
 const showRegions = ref(false)
 const showSaved = ref(false)
-const saveName = ref('')
 const bairroInput = ref('')
-const savedList = ref<SavedSearch[]>([])
-const editingNameId = ref<string | null>(null)
-const editingNameValue = ref('')
 
 let previewLayers: L.Layer[] = []
 let vertexHandles: L.Marker[] = []
@@ -1012,24 +1029,6 @@ function renderRegionLayers() {
   }
 }
 
-function refreshSaved() {
-  savedList.value = listSavedSearches()
-}
-
-function saveCurrent() {
-  const res = saveSearch({
-    nome: saveName.value, uf: exp.uf.value, filtros: { ...exp.filtros },
-    modo: exp.modo.value, view: exp.view.value, regions: exp.regions.value,
-  })
-  if (!res.ok) {
-    exp.notice.value = res.error
-    return
-  }
-  saveName.value = ''
-  refreshSaved()
-  exp.notice.value = `Pesquisa "${res.search.nome}" salva neste navegador.`
-}
-
 function applySavedSearch(s: SavedSearch) {
   exp.setUf(s.uf)
   for (const key of Object.keys(exp.filtros) as (keyof typeof exp.filtros)[]) delete exp.filtros[key]
@@ -1044,31 +1043,6 @@ function applySavedSearch(s: SavedSearch) {
   trackEvent('imovue_map_area_applied', { mode: exp.modo.value, action: 'pesquisa-salva' })
   syncUrl()
   void loadUfData(s.uf, true)
-}
-
-function exportSavedSearch(s: SavedSearch) {
-  const blob = new Blob([exportSearch(s)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `pesquisa-${s.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}.json`
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-function startRename(s: SavedSearch) {
-  editingNameId.value = s.id
-  editingNameValue.value = s.nome
-}
-
-function confirmRename(s: SavedSearch) {
-  if (renameSearch(s.id, editingNameValue.value)) refreshSaved()
-  editingNameId.value = null
-}
-
-function deleteSaved(s: SavedSearch) {
-  deleteSearch(s.id)
-  refreshSaved()
 }
 
 function renderConcentration() {
@@ -1089,7 +1063,9 @@ function renderConcentration() {
       radius: Math.min(42, 10 + Math.sqrt(agg.total) * 4),
       color: '#1d4ed8', weight: 2, fillOpacity: 0.25,
     })
-    circle.bindTooltip(`${cidade}: ${agg.total} imóveis observados`, { direction: 'top' })
+    const text = document.createElement('span')
+    text.textContent = `${cidade}: ${agg.total} imóveis observados`
+    circle.bindTooltip(text, { direction: 'top' })
     circle.on('click', () => {
       exp.filtros.cidade = cidade
       onCidadeChange()
@@ -1104,6 +1080,7 @@ watch(() => exp.selection.value, () => { if (map) renderMarkers() })
 watch(() => exp.regions.value, () => { renderRegionLayers() })
 
 watch(() => route.query, (q) => {
+  if (route.path !== '/mapa') return
   if (syncing) return
   // Mudança externa (voltar/avançar, link): UF diferente refaz a exploração;
   // mesma UF apenas aplica filtros/modo/view/seleção — recorte e câmera mantidos.
@@ -1135,14 +1112,13 @@ function onKeydown(e: KeyboardEvent) {
 
 onMounted(async () => {
   ufsDisponiveis.value = (await dataService.ufsDisponiveis()).sort()
-  exp.initFromQuery(route.query as Record<string, unknown>)
+  const restored = exp.initFromQuery(route.query as Record<string, unknown>)
   document.addEventListener('keydown', onKeydown)
-  refreshSaved()
   if (!exp.uf.value) {
     await loadResumo()
   } else {
     store.ufSelecionada = exp.uf.value
-    await loadUfData(exp.uf.value, true)
+    await loadUfData(exp.uf.value, !restored)
   }
 })
 
@@ -1153,26 +1129,6 @@ onUnmounted(() => {
 </script>
 
 <style>
-.view-btn {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  border: 1px solid #e5e7eb;
-  color: #4b5563;
-  background: white;
-}
-.view-btn-active {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-  color: white;
-}
-.link-btn {
-  font-size: 11px;
-  font-weight: 600;
-  color: #2563eb;
-}
-.link-btn:hover { text-decoration: underline; }
 .price-tag {
   background: white;
   border: 2px solid #2563eb;
@@ -1192,6 +1148,10 @@ onUnmounted(() => {
 }
 .price-tag.selected {
   outline: 3px solid #f59e0b;
+}
+.price-tag.faved {
+  border-color: #059669;
+  color: #065f46;
 }
 .metric-tag {
   margin-top: 1px;

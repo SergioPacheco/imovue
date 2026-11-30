@@ -49,3 +49,10 @@ export function trackEvent(event: string, params: AnalyticsParams = {}) {
   window.dataLayer = window.dataLayer || []
   window.dataLayer.push({ ...sanitizeParams(params), event })
 }
+
+/** Only published tools and public property references enter this event. */
+export function trackPropertyToolClick(path: string, propertyId: string, uf: string) {
+  const match = /^\/ferramentas\/(financiamento|custo-total|viabilidade)$/.exec(sanitizePagePath(path))
+  if (!match || !/^[A-Za-z0-9-]{1,64}$/.test(propertyId) || !/^[A-Z]{2}$/.test(uf)) return
+  trackEvent('imovue_property_tool_clicked', { tool_name: match[1], property_id: propertyId, property_uf: uf })
+}

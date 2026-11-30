@@ -167,6 +167,12 @@ test('conversão anual→mensal reproduz referência independente (12% a.a.)', (
   assert.equal(integerNthRoot(10n ** 36n, 12), 10n ** 3n)
 })
 
+test('annual rate at DTO precision preserves the same schedule without negative exponent', () => {
+  const regular = calculateFinancing(dto({ rate: { kind: 'effective-annual', value: '0.12' } }))
+  const precise = calculateFinancing(dto({ rate: { kind: 'effective-annual', value: '0.120000000000000000000000000000000000' } }))
+  assert.deepEqual(precise.installments, regular.installments)
+})
+
 test('SAC e PRICE de 360 meses liquidam exatamente (reconciliação longa)', () => {
   for (const system of ['SAC', 'PRICE']) {
     const result = calculateFinancing(dto({

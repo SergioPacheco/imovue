@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+  <div class="bg-surface rounded-xl border border-gray-200 overflow-hidden">
     <div class="overflow-x-auto">
       <table class="w-full text-xs">
         <thead>
@@ -31,7 +31,7 @@
 
 <script setup lang="ts">
 import type { ScenarioOutcome } from '@/domain/investment/saleScenarios'
-import { formatBp, formatCents } from '@/utils/format'
+import { formatBp, formatCents, fractionToPercentDisplay } from '@/utils/format'
 
 defineProps<{ outcomes: ScenarioOutcome[] }>()
 
@@ -49,6 +49,7 @@ interface MetricRow {
 const rows: MetricRow[] = [
   { label: 'Resultado de caixa', value: (o: ScenarioOutcome) => formatCents(o.result!.metrics.resultadoCaixaCents), negative: (o: ScenarioOutcome) => BigInt(o.result!.metrics.resultadoCaixaCents) < 0n },
   { label: 'ROI no período', value: (o: ScenarioOutcome) => formatBp(o.result!.metrics.roiBp) },
+  { label: 'TIR mensal / anualizada', value: (o: ScenarioOutcome) => o.result!.metrics.tirMensal ? `${fractionToPercentDisplay(o.result!.metrics.tirMensal)} / ${fractionToPercentDisplay(o.result!.metrics.tirAnualizada ?? '0')}` : '—' },
   { label: 'Receita líquida', value: (o: ScenarioOutcome) => formatCents(o.result!.metrics.receitaLiquidaCents) },
   { label: 'Custo econômico', value: (o: ScenarioOutcome) => formatCents(o.result!.metrics.custoEconomicoCents) },
   { label: 'Desembolso inicial', value: (o: ScenarioOutcome) => formatCents(o.result!.metrics.desembolsoInicialCents) },

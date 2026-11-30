@@ -207,7 +207,7 @@ export const dataService = {
       total: all.length,
       precoMedio: precos.length ? precos.reduce((a, b) => a + b, 0) / precos.length : 0,
       descontoMedio: descontos.length ? descontos.reduce((a, b) => a + b, 0) / descontos.length : 0,
-      topDescontos: [...all].sort((a, b) => (b.percentualDesconto ?? 0) - (a.percentualDesconto ?? 0)).slice(0, 10),
+      topDescontos: all.toSorted((a, b) => (b.percentualDesconto ?? 0) - (a.percentualDesconto ?? 0)).slice(0, 10),
     }
   },
 
@@ -263,7 +263,7 @@ export const dataService = {
 
     // Score para todos — cada imóvel usa a média da SUA UF no mesmo dataset.
     const scored = todos.map(i => ({ ...i, score: this.calcScore(i, mediaPorUf.get(i.uf) ?? 0) }))
-    const topOportunidades = [...scored].sort((a, b) => b.score - a.score).slice(0, 10)
+    const topOportunidades = scored.toSorted((a, b) => b.score - a.score).slice(0, 10)
 
     // Ranking por estado
     const porEstado = new Map<string, { total: number; somaScore: number }>()

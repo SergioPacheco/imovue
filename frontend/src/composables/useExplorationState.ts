@@ -1,4 +1,4 @@
-import { reactive, ref } from 'vue'
+import { reactive, ref, toRaw } from 'vue'
 import type { ExplorationView, FiltrosImovel, MapMode } from '@/types'
 import {
   buildExplorationQuery,
@@ -6,8 +6,8 @@ import {
   type ExplorationMode,
 } from '@/composables/useSmartSearch'
 import { applyUfChange } from '@/domain/exploration/ufChange'
-import { addRegionToList, type Region } from '@/domain/spatial/regions'
-import type { Bounds } from '@/domain/exploration/viewport'
+import { addRegionToList, validRegions, type Region } from '@/domain/spatial/regions'
+import { isValidBounds, type Bounds } from '@/domain/exploration/viewport'
 
 /**
  * Etapa 0c · PR 6. Estado de exploração compartilhado por lista/mapa.
@@ -33,9 +33,16 @@ export interface Selection {
   uf: string
 }
 
+export interface Camera { lat: number; lng: number; zoom: number }
 export interface ReturnContext {
   path: string
   query: Record<string, string>
+  token?: string
+  bounds?: Bounds | null
+  regions?: Region[]
+  camera?: Camera | null
+  autoUpdate?: boolean
+  compare?: Selection[]
 }
 
 /** Etapa 4 · PR 18. Conjunto de comparação (2–3 imóveis, referências preservadas). */
@@ -50,6 +57,7 @@ const selection = ref<Selection | null>(null)
 const compare = ref<Selection[]>([])
 /** Recorte geográfico aplicado (viewport); distinto da câmera visível. */
 const bounds = ref<Bounds | null>(null)
+const camera = ref<Camera | null>(null)
 /** Regiões de seleção espacial (união; Etapa 0d). Nunca vão para a URL. */
 const regions = ref<Region[]>([])
 const autoUpdate = ref(stored(AUTO_KEY) !== 'off')
@@ -62,17 +70,23 @@ function persist(key: string, value: string) {
 }
 
 export function useExplorationState() {
-  function initFromQuery(query: Record<string, unknown>) {
-    const parsed = parseExplorationQuery(query)
+  function initFromQuery(query: Record<string, unknown>): boolean {
+    const ctx = readReturn()
+    const restore = !!ctx?.token && query.retorno === ctx.token
+    const parsed = parseExplorationQuery(restore ? ctx!.query : query)
     uf.value = parsed.uf ?? ''
     for (const key of Object.keys(filtros) as (keyof FiltrosImovel)[]) delete filtros[key]
     Object.assign(filtros, parsed.filtros)
     modo.value = parsed.modo
     view.value = parsed.view
     selection.value = parsed.selecao && parsed.uf ? { numero: parsed.selecao, uf: parsed.uf } : null
-    bounds.value = null
-    regions.value = []
+    bounds.value = restore ? ctx!.bounds ?? null : null
+    regions.value = restore ? ctx!.regions ?? [] : []
+    camera.value = restore ? ctx!.camera ?? null : null
+    if (restore && typeof ctx!.autoUpdate === 'boolean') autoUpdate.value = ctx!.autoUpdate
+    if (restore && ctx!.compare) compare.value = ctx!.compare.map(item => ({ ...item }))
     notice.value = ''
+    return restore
   }
 
   /** Query pública: filtros validados + modo/view/seleção. Câmera nunca entra. */
@@ -90,6 +104,7 @@ export function useExplorationState() {
     for (const key of Object.keys(filtros) as (keyof FiltrosImovel)[]) delete filtros[key]
     Object.assign(filtros, kept)
     uf.value = next
+    camera.value = null
     selection.value = null
     bounds.value = null
     const parts: string[] = []
@@ -110,6 +125,9 @@ export function useExplorationState() {
       return false
     }
     regions.value = result.list
+    bounds.value = null
+    delete filtros.cidade
+    delete filtros.bairro
     return true
   }
 
@@ -122,7 +140,9 @@ export function useExplorationState() {
   }
 
   function replaceRegions(next: Region[]) {
-    regions.value = next.slice(0, 5)
+    if (!validRegions(next)) { notice.value = 'Regiões inválidas; pesquisa anterior preservada.'; return }
+    regions.value = structuredClone(toRaw(next))
+    bounds.value = null
   }
 
   function select(numero: string, ufSel: string) {
@@ -172,7 +192,9 @@ export function useExplorationState() {
 
   /** Captura o contexto atual para o retorno do detalhe/ferramenta (sessão da aba). */
   function captureReturn(path: string, query: Record<string, string>) {
-    const ctx = { path, query }
+    const token = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+    const ctx: ReturnContext = JSON.parse(JSON.stringify({ path, query: { ...query, retorno: token }, token,
+      bounds: bounds.value, regions: regions.value, camera: camera.value, autoUpdate: autoUpdate.value, compare: compare.value }))
     returnTo.value = ctx
     try { sessionStorage.setItem(RETURN_KEY, JSON.stringify(ctx)) } catch { /* navegação privada */ }
   }
@@ -181,8 +203,19 @@ export function useExplorationState() {
     if (returnTo.value) return returnTo.value
     try {
       const raw = sessionStorage.getItem(RETURN_KEY)
-      if (raw) returnTo.value = JSON.parse(raw) as ReturnContext
-    } catch { /* ignorado */ }
+      if (!raw) return null
+      const ctx = JSON.parse(raw)
+      if (!ctx || !['/mapa', '/imoveis'].includes(ctx.path) || !ctx.query || typeof ctx.query !== 'object'
+        || !Object.values(ctx.query).every(v => typeof v === 'string')) return null
+      if (ctx.token && (typeof ctx.token !== 'string' || ctx.query.retorno !== ctx.token)) return null
+      if (ctx.bounds && !isValidBounds(ctx.bounds)) return null
+      if (ctx.regions && !validRegions(ctx.regions)) return null
+      if (ctx.compare && (!Array.isArray(ctx.compare) || ctx.compare.length > COMPARE_MAX || new Set(ctx.compare.map((item: Selection) => item?.numero)).size !== ctx.compare.length
+        || !ctx.compare.every((item: Selection) => item && typeof item.numero === 'string' && /^[A-Za-z0-9-]{1,32}$/.test(item.numero) && parseExplorationQuery({ uf: item.uf }).uf === item.uf))) return null
+      if (ctx.camera && (![ctx.camera.lat, ctx.camera.lng, ctx.camera.zoom].every(Number.isFinite)
+        || Math.abs(ctx.camera.lat) > 90 || Math.abs(ctx.camera.lng) > 180 || ctx.camera.zoom < 0 || ctx.camera.zoom > 22)) return null
+      returnTo.value = ctx as ReturnContext
+    } catch { /* invalid session is ignored */ }
     return returnTo.value
   }
 
@@ -192,7 +225,7 @@ export function useExplorationState() {
   }
 
   return {
-    uf, filtros, modo, view, selection, bounds, autoUpdate, notice, returnTo, compare, regions,
+    uf, filtros, modo, view, selection, bounds, camera, autoUpdate, notice, returnTo, compare, regions,
     initFromQuery, toQuery, setUf, select, clearSelection,
     toggleCompare, clearCompare, isCompared,
     addRegion, removeRegion, clearRegions, replaceRegions,

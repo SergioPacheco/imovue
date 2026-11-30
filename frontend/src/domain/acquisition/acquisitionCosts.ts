@@ -24,6 +24,8 @@ export interface AcquisitionItem {
   rotulo: string
   fonte: string
   referenciaData?: string | null
+  /** Mês de pagamento, 0..600. Ausente em estudos legados significa compra (0). */
+  period?: number
   status: CostStatus
   /** Exigido em confirmado/estimado; null em desconhecido/não aplicável. */
   amountCents: Cents | null
@@ -104,6 +106,11 @@ export function defaultAcquisitionItems(precoCents: Cents): AcquisitionItem[] {
   ]
 }
 
+/** Nova ferramenta exige hipótese informada, sem taxas locais presumidas. */
+export function newToolAcquisitionItems(precoCents: Cents): AcquisitionItem[] {
+  return defaultAcquisitionItems(precoCents).map(item => ({ ...item, status: 'unknown', amountCents: null, rate: null, period: 0, fonte: 'a apurar', observacoes: item.id === 'itbi' ? 'Informe a alíquota e base aplicáveis ao município.' : item.id === 'escritura-registro' ? 'Informe os custos aplicáveis ao cartório e faixa de valor.' : item.observacoes }))
+}
+
 export interface AcquisitionValidationError {
   field: string
   code: string
@@ -132,6 +139,7 @@ export function validateAcquisitionInput(raw: unknown): { ok: true; input: Acqui
         return
       }
       const it = item as Record<string, unknown>
+      if (it.period !== undefined && (typeof it.period !== 'number' || !Number.isInteger(it.period) || it.period < 0 || it.period > 600)) errors.push({ field: `${path}.period`, code: 'ITEM_PERIOD', message: 'Mês de pagamento deve ser inteiro de 0 a 600.' })
       if (typeof it.id !== 'string' || !it.id) errors.push({ field: `${path}.id`, code: 'ITEM_ID', message: 'Item sem identificador.' })
       else if (ids.has(it.id)) errors.push({ field: `${path}.id`, code: 'ITEM_DUPLICATE', message: `Item duplicado: ${it.id}.` })
       else ids.add(it.id)

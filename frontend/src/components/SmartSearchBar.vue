@@ -33,7 +33,7 @@
     <p v-if="erro" class="mt-2 text-sm text-red-700" role="alert">{{ erro }}</p>
 
     <!-- Preview dos filtros detectados -->
-    <div v-if="preview && showPreview && query.length > 2" class="absolute z-20 top-full left-0 right-0 mt-2 bg-white rounded-xl border border-gray-200 shadow-xl p-4 animate-slide-up max-h-[60dvh] overflow-y-auto" aria-live="polite">
+    <div v-if="preview && showPreview && query.length > 2" class="absolute z-20 top-full left-0 right-0 mt-2 bg-surface rounded-xl border border-gray-200 shadow-xl p-4 animate-slide-up max-h-[60dvh] overflow-y-auto" aria-live="polite">
       <div class="text-xs text-gray-400 mb-2">Filtros detectados:</div>
       <div class="text-sm text-gray-700 font-medium">{{ preview.descricao }}</div>
       <div v-if="preview.uf" class="mt-1 text-xs text-brand-500">Estado: {{ preview.uf }}</div>
@@ -48,7 +48,7 @@
     </div>
 
     <!-- Sugestões de exemplo -->
-    <div v-if="showSugestoes && !query" class="absolute z-20 top-full left-0 right-0 mt-2 bg-white rounded-xl border border-gray-200 shadow-xl p-4 animate-slide-up">
+    <div v-if="showSugestoes && !query" class="absolute z-20 top-full left-0 right-0 mt-2 bg-surface rounded-xl border border-gray-200 shadow-xl p-4 animate-slide-up">
       <div class="text-xs text-gray-400 mb-2">Experimente:</div>
       <div class="space-y-1.5">
         <button v-for="s in sugestoes" :key="s" @click="usarSugestao(s)"
@@ -154,28 +154,21 @@ watch(query, (v) => {
   width: 100%;
   padding: 16px 56px 16px 48px;
   border-radius: 14px;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
-  color: #1f2937;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-ink);
   font-size: 15px;
   outline: none;
-  transition: all 0.3s ease;
-  box-shadow:
-    0 8px 32px -8px rgba(0, 0, 0, 0.2),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
+  box-shadow: var(--shadow-raised);
 }
 
 .search-input::placeholder {
-  color: #9ca3af;
+  color: var(--color-muted);
 }
 
 .search-input:focus {
-  border-color: rgba(96, 165, 250, 0.6);
-  box-shadow:
-    0 8px 32px -8px rgba(0, 0, 0, 0.2),
-    0 0 0 1px rgba(96, 165, 250, 0.3),
-    0 0 20px rgba(96, 165, 250, 0.15);
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px rgb(30 86 160 / 0.25);
 }
 
 .search-btn {
@@ -183,7 +176,7 @@ watch(query, (v) => {
   right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  background: linear-gradient(135deg, #1e56a0, #2563eb);
+  background: var(--color-brand);
   color: white;
   padding: 10px;
   border-radius: 10px;

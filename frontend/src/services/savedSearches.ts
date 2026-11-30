@@ -1,4 +1,6 @@
-import { checkSerializedSize, MAX_REGIONS, type Region } from '@/domain/spatial/regions'
+import { toRaw } from 'vue'
+import { checkSerializedSize, validRegions, MAX_REGIONS, type Region } from '@/domain/spatial/regions'
+import { parseExplorationQuery, searchFromQuery } from '@/composables/useSmartSearch'
 import type { ExplorationView, FiltrosImovel, MapMode } from '@/types'
 
 /**
@@ -36,13 +38,32 @@ function readAll(): SavedSearch[] {
   }
 }
 
+export function validSavedFilters(filters: unknown, uf: string): filters is FiltrosImovel {
+  if (!filters || typeof filters !== 'object' || Array.isArray(filters)) return false
+  const raw = filters as Record<string, unknown>
+  const query: Record<string, unknown> = { uf }
+  for (const [key, value] of Object.entries(raw)) {
+    if (!['string', 'number', 'boolean'].includes(typeof value)) return false
+    query[key] = String(value)
+  }
+  const clean = searchFromQuery(query)
+  return clean.uf === uf && Object.keys(raw).length === Object.keys(clean.filtros).length
+    && Object.entries(raw).every(([key, value]) => (clean.filtros as Record<string, unknown>)[key] === value)
+    && !(typeof raw.precoMin === 'number' && typeof raw.precoMax === 'number' && raw.precoMin > raw.precoMax)
+    && !(typeof raw.quartosMin === 'number' && typeof raw.quartosMax === 'number' && raw.quartosMin > raw.quartosMax)
+}
+
 function validShape(s: unknown): s is SavedSearch {
   if (typeof s !== 'object' || s === null) return false
   const v = s as Record<string, unknown>
+  if (typeof v.uf !== 'string') return false
+  const parsed = parseExplorationQuery({ uf: v.uf, modo: v.modo, view: v.view })
   return v.schemaVersion === SAVED_SEARCH_SCHEMA
-    && typeof v.id === 'string' && typeof v.nome === 'string'
-    && typeof v.uf === 'string' && typeof v.filtros === 'object'
-    && Array.isArray(v.regions) && v.regions.length <= MAX_REGIONS
+    && typeof v.id === 'string' && v.id.length > 0 && v.id.length <= 160
+    && typeof v.nome === 'string' && v.nome.trim().length > 0 && v.nome.length <= 80
+    && typeof v.savedAt === 'string' && Number.isFinite(Date.parse(v.savedAt))
+    && parsed.uf === v.uf && parsed.modo === v.modo && parsed.view === v.view
+    && validSavedFilters(v.filtros, v.uf) && validRegions(v.regions)
 }
 
 function writeAll(items: SavedSearch[]) {
@@ -78,8 +99,9 @@ export function saveSearch(input: {
     filtros: { ...input.filtros },
     modo: input.modo,
     view: input.view,
-    regions: JSON.parse(JSON.stringify(input.regions)) as Region[],
+    regions: structuredClone(toRaw(input.regions)),
   }
+  if (!validShape(search)) return { ok: false, error: 'Pesquisa inválida: verifique filtros, modo e regiões.' }
   const all = readAll().filter(s => s.id !== search.id)
   all.push(search)
   try {

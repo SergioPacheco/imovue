@@ -101,7 +101,10 @@ export function buildCashFlow(
   const encargos = BigInt(c.encargosMensaisCents)
   const entradaOuPreco = c.entradaCents !== null ? BigInt(c.entradaCents) : BigInt(c.precoCents)
 
-  const saidas0 = entradaOuPreco + despesasAq
+  const aqAt = (month: number) => c.aquisicao.itens.reduce((sum, item) =>
+    sum + ((item.period ?? 0) === month && !['reforma', 'desocupacao'].includes(item.id)
+      && ['confirmed', 'estimated'].includes(item.status) ? BigInt(item.amountCents!) : 0n), 0n)
+  const saidas0 = entradaOuPreco + aqAt(0)
     + (c.reformaMes === 0 ? reforma : 0n)
     + (c.desocupacaoMes === 0 ? desoc : 0n)
 
@@ -113,10 +116,10 @@ export function buildCashFlow(
     saldoDevedorCents: settled.principalCents.toString(), acumuladoCents: acumulado.toString(),
   })
   for (let t = 1; t <= k; t++) {
-    const out = settled.monthlyOutflow[t - 1] + manut + encargos
+    const out = settled.monthlyOutflow[t - 1] + manut + encargos + aqAt(t)
       + (c.reformaMes === t ? reforma : 0n)
       + (c.desocupacaoMes === t ? desoc : 0n)
-    const entradas = t === k ? receitaLiquida : 0n
+    const entradas = t === k ? receitaLiquida - settled.saldoNaVenda : 0n
     acumulado += entradas - out
     saidasAcumuladas += out
     rows.push({

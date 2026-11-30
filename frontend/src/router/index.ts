@@ -21,6 +21,7 @@ const router = createRouter({
     { path: '/ferramentas/financiamento', component: () => import('@/pages/tools/FinancingPage.vue') },
     { path: '/ferramentas/custo-total', component: () => import('@/pages/tools/TotalCostPage.vue') },
     { path: '/ferramentas/viabilidade', component: () => import('@/pages/tools/ViabilityPage.vue') },
+    { path: '/ferramentas/lance-maximo', redirect: to => ({ path: '/ferramentas/viabilidade', query: { ...to.query, modo: 'lance' } }) },
 
     // SEO: Estado e Cidade
     { path: '/estado/:uf', component: () => import('@/pages/user/EstadoPage.vue'), props: true },

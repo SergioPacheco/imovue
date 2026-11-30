@@ -58,14 +58,11 @@ const ROOT_SCALE = 10n ** BigInt(ROOT_DIGITS)
 
 /** (1 + i_a)^(1/12) − 1 como fração exata com 36 dígitos (half-up). */
 export function effectiveAnnualToMonthly(annual: ScaledDecimal): RateFraction {
-  // X = 1 + i_a exato em escala 10^12 (entrada tem ≤ 12 casas).
-  const xScaled12 = 10n ** 12n + annual.num * 10n ** BigInt(12 - annual.scale)
-  // Z = X^(1/12) · 10^36 = piso/raiz((X·10^12 · 10^408))…: N = xScaled12 · 10^420.
-  const N = xScaled12 * 10n ** 420n
+  // Preserve every decimal accepted by the DTO (up to 36), including trailing zeros.
+  const xScaled = 10n ** BigInt(annual.scale) + annual.num
+  const N = xScaled * 10n ** BigInt(ROOT_DIGITS * 12 - annual.scale)
   let r = integerNthRoot(N, 12)
-  const lower = N - r ** 12n
-  const upper = (r + 1n) ** 12n - N
-  if (upper <= lower) r += 1n // half-up
+  if ((2n * r + 1n) ** 12n <= N * 2n ** 12n) r += 1n // root midpoint, half-up
   return { num: r - ROOT_SCALE, den: ROOT_SCALE }
 }
 

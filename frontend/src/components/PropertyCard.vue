@@ -1,10 +1,13 @@
 <template>
   <div class="property-card group relative">
-    <router-link :to="{ path: `/imovel/${imovel.numeroImovel}`, query: { uf: imovel.uf } }" class="block">
+    <router-link :to="{ path: `/imovel/${imovel.numeroImovel}`, query: { uf: imovel.uf } }" @click="event => emit('open', imovel, event)" class="block">
       <PropertyImage :tipo="imovel.tipoImovel" :numero="imovel.numeroImovel">
         <div class="absolute top-3 left-3 flex gap-1.5">
           <span v-if="imovel.tipoImovel" class="badge badge-type">{{ imovel.tipoImovel }}</span>
-          <span v-if="descontoValido && imovel.percentualDesconto! > 40" class="badge-oportunidade">🔥 Oportunidade</span>
+          <span v-if="descontoValido && imovel.percentualDesconto! > 40" class="badge-oportunidade">
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c4.4 0 7.5-3 7.5-7.2 0-3.1-1.9-5.4-3.6-7C14.4 6.3 13 4.7 13 2c-3.2 2-5 4.6-5.7 7.2-.6-.4-1.1-1-1.5-1.7C5 9 4.5 10.8 4.5 12.5 4.5 17.2 7.6 22 12 22Z"/></svg>
+            Oportunidade
+          </span>
         </div>
         <div v-if="descontoValido" class="absolute top-3 right-3">
           <span class="badge-desconto">-{{ imovel.percentualDesconto!.toFixed(0) }}%</span>
@@ -50,12 +53,12 @@
         <!-- Termômetro de preço -->
         <div v-if="analise" class="mt-2">
           <span v-if="analise.classificacao === 'sub'"
-            class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-            ✅ Abaixo da média local
+            class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Abaixo da média local
           </span>
           <span v-else-if="analise.classificacao === 'sobre'"
-            class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
-            ⚠️ Acima da média local
+            class="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Acima da média local
           </span>
         </div>
       </div>
@@ -74,6 +77,7 @@
         </button>
         <span class="text-xs text-gray-400">{{ imovel.modalidadeVenda }}</span>
       </div>
+      <button v-if="enableCompare" @click="emit('compare', imovel)" :aria-pressed="compared" :aria-label="`${compared ? 'Remover da comparação' : 'Comparar imóvel'} ${imovel.numeroImovel}`" class="mt-2 text-xs font-semibold text-brand-500">{{ compared ? '✓ Na comparação' : '+ Comparar imóvel' }}</button>
     </div>
   </div>
 </template>
@@ -88,7 +92,10 @@ import PropertyImage from '@/components/PropertyImage.vue'
 const props = defineProps<{
   imovel: Imovel
   analise?: { classificacao: 'sub' | 'normal' | 'sobre'; ratio: number } | null
+  enableCompare?: boolean
+  compared?: boolean
 }>()
+const emit = defineEmits<{ open: [imovel: Imovel, event: MouseEvent]; compare: [imovel: Imovel] }>()
 
 const fav = useFavoritos()
 const justFaved = ref(false)
@@ -113,65 +120,40 @@ function toggleFav() {
 
 <style scoped>
 .property-card {
-  background: white;
-  border-radius: 12px;
-  border: 1px solid #e5e7eb;
+  background: var(--color-surface);
+  border-radius: 16px;
+  border: 1px solid var(--color-border);
   overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .property-card:hover {
-  transform: translateY(-6px);
-  border-color: rgba(30, 86, 160, 0.2);
-  box-shadow:
-    0 16px 40px -10px rgba(30, 86, 160, 0.15),
-    0 0 0 1px rgba(30, 86, 160, 0.05);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-raised);
 }
 
-/* Badge desconto com glow */
+/* Badge desconto */
 .badge-desconto {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: 9999px;
   font-size: 12px;
   font-weight: 700;
-  color: #166534;
-  background: #dcfce7;
-  box-shadow: 0 0 10px rgba(22, 163, 74, 0.25);
+  color: rgb(var(--c-green-800));
+  background: rgb(var(--c-green-100));
 }
 
-/* Badge oportunidade com pulse glow */
+/* Badge oportunidade */
 .badge-oportunidade {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
-  color: #c2410c;
-  background: #fff7ed;
-  animation: hotGlow 2s ease-in-out infinite;
-}
-
-@keyframes hotGlow {
-  0%, 100% {
-    box-shadow: 0 0 4px rgba(234, 88, 12, 0.2);
-  }
-  50% {
-    box-shadow: 0 0 14px rgba(234, 88, 12, 0.4);
-  }
-}
-
-/* Heart bounce */
-.animate-heart-bounce {
-  animation: heartBounce 0.4s ease-out;
-}
-
-@keyframes heartBounce {
-  0% { transform: scale(1); }
-  25% { transform: scale(1.4); }
-  50% { transform: scale(0.9); }
-  100% { transform: scale(1); }
+  color: #fff;
+  background: #c2410c;
 }
 </style>

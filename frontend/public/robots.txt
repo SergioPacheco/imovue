@@ -3,23 +3,25 @@ Allow: /
 
 # Páginas de funcionalidade interna (sem valor SEO)
 Disallow: /favoritos
-Disallow: /mapa
+# O mapa precisa ser rastreável para que noindex,follow seja lido.
+Allow: /mapa
+Allow: /mapa?
 Disallow: /dashboard
 
 # Bloquear variações de filtro/paginação (evitar rastreamento infinito)
-Disallow: /*?*sort=
-Disallow: /*?*page=
-Disallow: /*?*precoMin=
-Disallow: /*?*precoMax=
-Disallow: /*?*descontoMin=
-Disallow: /*?*cidade=
-Disallow: /*?*bairro=
-Disallow: /*?*tipoImovel=
-Disallow: /*?*modalidade=
-Disallow: /*?*financiamento=
-Disallow: /*?*quartosMin=
-Disallow: /*?*vagasMin=
-Disallow: /*?*q=
+Disallow: /imoveis?*sort=
+Disallow: /imoveis?*page=
+Disallow: /imoveis?*precoMin=
+Disallow: /imoveis?*precoMax=
+Disallow: /imoveis?*descontoMin=
+Disallow: /imoveis?*cidade=
+Disallow: /imoveis?*bairro=
+Disallow: /imoveis?*tipoImovel=
+Disallow: /imoveis?*modalidade=
+Disallow: /imoveis?*financiamento=
+Disallow: /imoveis?*quartosMin=
+Disallow: /imoveis?*vagasMin=
+Disallow: /imoveis?*q=
 
 # Arquivos de dados (JSON)
 Disallow: /data/

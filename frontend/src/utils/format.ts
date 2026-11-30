@@ -4,11 +4,13 @@ export function formatCurrency(v: number | null): string {
 
 /** Formata centavos (string inteira, exata) em BRL sem ponto flutuante. */
 export function formatCents(cents: string | null | undefined): string {
-  if (cents == null || !/^\d+$/.test(cents)) return '-'
-  const padded = cents.padStart(3, '0')
+  if (cents == null || !/^-?\d+$/.test(cents)) return '-'
+  const absolute = cents.replace(/^-/, '').replace(/^0+(?=\d)/, '')
+  const sign = cents.startsWith('-') && absolute !== '0' ? '-' : ''
+  const padded = absolute.padStart(3, '0')
   const reais = padded.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
   const cent = padded.slice(-2)
-  return `R$ ${reais},${cent}`
+  return `${sign}R$ ${reais},${cent}`
 }
 
 /** Fração decimal ('0.075') → percentual para exibição ('7,5%'). */

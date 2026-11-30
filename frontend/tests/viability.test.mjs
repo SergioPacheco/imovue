@@ -58,8 +58,8 @@ test('financiada reconcilia lucro, caixa e saldo em centavos', () => {
   assert.equal(result.parcelasPagas, 12)
   assert.equal(result.saldoNaVendaCents, '0')
   assert.equal(result.metrics.desembolsoInicialCents, '1500000')
-  // Maior déficit acumulado (saídas mensais antes da venda), não o resultado final.
-  assert.equal(result.metrics.necessidadeMaximaCents, '32470104')
+  // Todos os desembolsos, incluindo a 12ª parcela, ocorrem antes da venda.
+  assert.equal(result.metrics.necessidadeMaximaCents, '35285563')
   assert.equal(result.metrics.aporteFechamentoCents, '0')
   assert.equal(result.metrics.roiBp, '-634')
   assert.equal(result.metrics.margemBp, '-621')
@@ -226,4 +226,75 @@ test('estudo exporta e importa com versões; rejeita formato e limites', () => {
   const tampered = JSON.parse(text)
   tampered.base.venda.precoCents = '0'
   assert.equal(validateStudy(JSON.stringify(tampered)).ok, false)
+})
+
+import { buildResaleInput, defaultFormModel, modelFromResaleInput } from '../src/domain/investment/formState.ts'
+import { loadCalculators, saveViability, validateImportPayload } from '../src/services/calculatorStorage.ts'
+
+const lossInput = () => base({
+  compra: { precoCents: '10000000', entradaCents: '2000000', aquisicao: aq('10000000','0'), reformaCents: '0', desocupacaoCents: '0', manutencaoMensalCents: '0', encargosMensaisCents: '0' },
+  financiamento: finPrice({ propertyPriceCents: '10000000', downPaymentCents: '2000000', rate: {kind:'effective-monthly', value:'0'}, termMonths:10, system:'SAC' }),
+  venda: { precoCents:'5000000', mes:1, despesasFixasCents:'0', despesasPercentual:'0', impostoCents:'0' },
+})
+test('debt settlement reconciles actual calendar and preserves negative sale deficit', () => {
+  const result=calculateResale(lossInput())
+  assert.equal(result.cashFlow.at(-1).acumuladoCents,'-5000000')
+  assert.equal(result.cashFlow.at(-1).entradasCents,'-2200000')
+  assert.equal(result.metrics.necessidadeMaximaCents,'5000000')
+  assert.equal(result.metrics.tirMensal,null)
+})
+test('maximum capital includes the installment paid before sale proceeds', () => {
+  const input=lossInput(); input.venda.precoCents='15000000'
+  assert.equal(calculateResale(input).metrics.necessidadeMaximaCents,'2800000')
+})
+test('calendar reconciliation detects corrupted monthly totals', () => {
+  const input=base(); const settled=settleFinancing(input)
+  const cash=buildCashFlow(input,settled,1000000n,33050000n)
+  cash.rows.at(-1).acumuladoCents='0'
+  assert.throws(()=>computeMetrics({input,settled,cash,despesasAq:1000000n}), /Invariante/)
+})
+test('blank resale costs require explicit values instead of silently becoming zero', () => {
+  const model=modelFromResaleInput(base()); model.reformaBRL=''; model.desocBRL=''; model.despPct=''
+  const built=buildResaleInput(model)
+  assert.equal(built.ok,false)
+  assert.ok(built.errors.some(e=>e.field==='compra.reformaCents'))
+  assert.ok(built.errors.some(e=>e.field==='venda.despesasPercentual'))
+})
+
+test('accepted DTO rate precision survives reconstruction into the resale form', () => {
+  const input = base()
+  input.financiamento.input.rate = { kind: 'effective-monthly', value: '0.012345678901234567' }
+  const rebuilt = buildResaleInput(modelFromResaleInput(input))
+  assert.equal(rebuilt.ok, true)
+  assert.equal(rebuilt.input.financiamento.input.rate.value, '0.012345678901234567')
+})
+test('new tool acquisition starts without assumed local tax rates', () => {
+  assert.ok(defaultFormModel('10000000').acqItems.every(i=>i.status==='unknown' && i.amountCents===null))
+})
+const studyText=()=>exportStudy({base:base(),scenarios:defaultScenarios(),snapshot:{propertyId:'1',uf:'SC',collectionId:'c1',observedAt:'2026-10-12T00:00:00Z'}})
+test('study rejects invalid scenarios, engines, snapshot and unsupported overrides', () => {
+  for (const tamper of [s=>s.scenarios[0].overrides.mes=0,s=>delete s.engines,s=>s.engines.financing='future-v9',s=>delete s.snapshot,s=>s.snapshot.uf=42,s=>s.scenarios.pop(),s=>s.scenarios[0].overrides.ignoredCost='100']) {
+    const s=JSON.parse(studyText());tamper(s)
+    assert.equal(validateStudy(JSON.stringify(s)).ok,false)
+  }
+})
+test('storage preserves complete study metadata and refuses incompatible engines without overwriting', () => {
+  const map=new Map(); globalThis.localStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}
+  const snapshot={propertyId:'1',uf:'SC',collectionId:'c1',observedAt:'2026-10-12T00:00:00Z'}
+  saveViability(base(),defaultScenarios(),snapshot.collectionId,snapshot)
+  assert.deepEqual(loadCalculators().data.viability.snapshot,snapshot)
+  const old=map.get('imovue_calculadoras');const corrupt=JSON.parse(old);corrupt.viability.engineVersion='future-v9'
+  map.set('imovue_calculadoras',JSON.stringify(corrupt))
+  assert.equal(loadCalculators().status,'incompatible')
+  assert.throws(()=>saveViability(base(),defaultScenarios(),'c1'),/incompatível/)
+  assert.equal(map.get('imovue_calculadoras'),JSON.stringify(corrupt))
+  assert.equal(validateImportPayload(JSON.stringify(corrupt)).ok,false)
+})
+test('known acquisition cost period is paid in its stated month; past sale rejected', () => {
+  const input=lossInput();input.compra.aquisicao.itens[0].amountCents='100000';input.compra.aquisicao.itens[0].period=1
+  const result=calculateResale(input)
+  assert.equal(result.cashFlow[0].saidasCents,'2000000')
+  assert.equal(result.cashFlow[1].saidasCents,'900000')
+  input.compra.aquisicao.itens[0].period=2
+  assert.equal(validateResaleInput(input).ok,false)
 })

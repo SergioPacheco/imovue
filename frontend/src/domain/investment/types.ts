@@ -83,6 +83,10 @@ export interface ResaleMetricsDto {
   roiBp: string | null
   /** Margem sobre o preço bruto; null quando preço ≤ 0. */
   margemBp: string | null
+  /** TIR mensal do calendário (fração); null sem raiz. Não substitui custo de oportunidade. */
+  tirMensal: string | null
+  /** TIR anualizada efetiva ((1+r)^12 − 1); null sem raiz. */
+  tirAnualizada: string | null
   /** Preço que zera o resultado; null sem solução finita ou sem hipótese tributária. */
   pontoEquilibrioCents: Cents | null
   pontoEquilibrioNota: string

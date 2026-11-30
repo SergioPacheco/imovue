@@ -397,7 +397,7 @@ const TOOLS_SEO = {
   },
   '/ferramentas/viabilidade': {
     title: 'Viabilidade de revenda do imóvel',
-    description: 'Avalie revenda à vista ou financiada: lucro, caixa, ROI no período, necessidade de caixa e três cenários. Sem TIR anualizada.',
+    description: 'Avalie revenda à vista ou financiada: lucro, caixa, ROI no período, TIR, necessidade de caixa e três cenários.',
     faq: [
       { question: 'Lucro econômico e resultado de caixa são iguais?', answer: 'Sim, por construção: o preço integral entra no custo econômico enquanto entrada, parcelas e quitação representam a compra no caixa.' },
       { question: 'O que é o ponto de equilíbrio?', answer: 'O preço de venda que zera o resultado nas premissas fixadas; depende da hipótese de imposto informada.' },

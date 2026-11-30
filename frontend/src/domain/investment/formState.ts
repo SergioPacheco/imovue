@@ -1,5 +1,5 @@
 import {
-  defaultAcquisitionItems,
+  newToolAcquisitionItems,
   type AcquisitionItem,
 } from '@/domain/acquisition/acquisitionCosts'
 import { parseFinancingForm } from '@/domain/financing/validation'
@@ -26,6 +26,8 @@ export interface ViabilityFormModel {
   encargosBRL: string
   finRateKind: RateInput['kind']
   finRatePercent: string
+  /** Exact rate displayed from a validated imported DTO; manual entry still has its own limit. */
+  restoredRatePercent?: string
   finTerm: string
   finSystem: 'SAC' | 'PRICE'
   vendaBRL: string
@@ -39,7 +41,7 @@ export interface ViabilityFormModel {
 export function defaultFormModel(precoCents = '0'): ViabilityFormModel {
   return {
     precoBRL: '', modoCompra: 'financiada', entradaBRL: '',
-    acqItems: defaultAcquisitionItems(precoCents),
+    acqItems: newToolAcquisitionItems(precoCents),
     reformaBRL: '', reformaMes: '0', desocBRL: '', desocMes: '0',
     manutBRL: '', encargosBRL: '',
     finRateKind: 'effective-annual', finRatePercent: '', finTerm: '', finSystem: 'PRICE',
@@ -110,7 +112,7 @@ export function buildResaleInput(model: ViabilityFormModel): BuildResult {
     else entrada = down
   }
   const num = (raw: string, field: string, label: string): string | null => {
-    const v = brlToCentsString(raw.trim() === '' ? '0' : raw)
+    const v = brlToCentsString(raw)
     if (v === null) errors.push(err(field, 'COST_FORMAT', `${label}: valor inválido.`))
     return v
   }
@@ -127,7 +129,7 @@ export function buildResaleInput(model: ViabilityFormModel): BuildResult {
   const mes = intOr(model.vendaMes)
   if (mes === null) errors.push(err('venda.mes', 'SALE_MONTH_RANGE', 'Mês da venda inválido.'))
   const despFix = num(model.despFixBRL, 'venda.despesasFixasCents', 'Despesas fixas de venda')
-  const despPct = percentToFraction(model.despPct.trim() === '' ? '0' : model.despPct)
+  const despPct = percentToFraction(model.despPct)
   if (despPct === null) errors.push(err('venda.despesasPercentual', 'SALE_PERCENT_FORMAT', 'Percentual de venda inválido (ex.: 6 para 6%).'))
   let imposto: string | null = null
   if (!model.impostoDesconhecido) {
@@ -144,7 +146,7 @@ export function buildResaleInput(model: ViabilityFormModel): BuildResult {
     ? parseFinancingForm({
       priceBRL: model.precoBRL, downBRL: model.entradaBRL.trim() === '' ? '0' : model.entradaBRL,
       rateKind: model.finRateKind, ratePercent: model.finRatePercent, termMonths: model.finTerm, system: model.finSystem,
-    })
+    }, { dtoPrecision: model.restoredRatePercent === model.finRatePercent })
     : null
   if (finParsed && !finParsed.ok) {
     return { ok: false, errors: finParsed.errors.map(e => ({ field: `financiamento.${e.field}`, code: e.code, message: e.message })) }
@@ -179,6 +181,7 @@ export function modelFromResaleInput(input: ResaleInputDto): ViabilityFormModel 
   if (fin) {
     model.finRateKind = fin.rate.kind
     model.finRatePercent = fractionToPercentString(fin.rate.value)
+    model.restoredRatePercent = model.finRatePercent
     model.finTerm = String(fin.termMonths)
     model.finSystem = fin.system
   }

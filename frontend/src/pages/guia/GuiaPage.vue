@@ -55,10 +55,10 @@
       <router-link :to="`/mapa?uf=${regionUf}`"
         class="flex items-center justify-between gap-4 bg-gradient-to-r from-brand-600 to-brand-800 text-white rounded-xl px-5 py-4 hover:shadow-md transition-shadow">
         <div>
-          <div class="font-bold">🗺️ Explorar {{ regionUf }} no mapa</div>
+          <div class="font-bold">Explorar {{ regionUf }} no mapa</div>
           <div class="text-sm text-blue-100">Do estado à cidade e ao imóvel, com filtros e seleção</div>
         </div>
-        <span class="shrink-0 bg-white text-brand-700 text-sm font-bold px-4 py-2 rounded-lg">Abrir</span>
+        <span class="shrink-0 bg-surface text-brand-700 text-sm font-bold px-4 py-2 rounded-lg">Abrir</span>
       </router-link>
     </div>
 
@@ -76,7 +76,6 @@
 
     <!-- Afiliado -->
     <div class="max-w-3xl mx-auto px-4 sm:px-6 pb-8 not-prose">
-      <AffiliateCourseCard variant="afterList" />
     </div>
 
     <!-- Editorial footer -->
@@ -90,7 +89,7 @@
   </article>
 
   <div v-else class="text-center py-20">
-    <div class="text-5xl mb-4">📝</div>
+    <div class="empty-icon"><AppIcon name="doc" class="w-6 h-6" /></div>
     <h1 class="text-lg font-semibold text-gray-700">Artigo não encontrado</h1>
     <router-link to="/guias" class="btn-primary mt-4 inline-block">Ver todos os guias</router-link>
   </div>
@@ -100,8 +99,8 @@
 import { computed, createApp, nextTick, onMounted, onUnmounted, ref, watch, type App } from 'vue'
 import catalogData from '@/generated/editorial-catalog.json'
 import RegionStats from '@/components/editorial/RegionStats.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { useSeoHead, getGuideSeo, getNotFoundSeo } from '@/composables/useSeoHead'
-import AffiliateCourseCard from '@/components/AffiliateCourseCard.vue'
 import { defineAsyncComponent } from 'vue'
 import type { EditorialArticle, EditorialCatalog } from '@/types'
 

@@ -40,6 +40,12 @@ USER_AGENT = "Imovue/1.0 (https://imovue.com.br)"
 # Nominatim rate limit: max 1 req/s
 NOMINATIM_DELAY = 1.1
 
+# Bairro precisa estar perto da sede do município (tabela IBGE): Nominatim
+# devolve homônimos de outra cidade/UF para bairros genéricos ("Centro",
+# "Cachoeira"...) e esse ponto errado envenena todo o grupo. Acima do limite,
+# o ponto é descartado e vale o fallback do centroide (nivel=cidade).
+MAX_BAIRRO_DIST_KM = 60.0
+
 UF_CODES = {
     '11': 'RO', '12': 'AC', '13': 'AM', '14': 'RR', '15': 'PA', '16': 'AP', '17': 'TO',
     '21': 'MA', '22': 'PI', '23': 'CE', '24': 'RN', '25': 'PB', '26': 'PE', '27': 'AL',
@@ -131,6 +137,29 @@ def geocode_bairro(bairro: str, cidade: str, uf: str) -> tuple[float, float] | N
     return None
 
 
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Distância geodésica pura (sem rede/serviço); usada pelo guard e pelo reparo."""
+    raio = 6371.0088
+    para_rad = math.pi / 180
+    d_lat = (lat2 - lat1) * para_rad
+    d_lng = (lng2 - lng1) * para_rad
+    seno = math.sin(d_lat / 2) ** 2 + math.cos(lat1 * para_rad) * math.cos(lat2 * para_rad) * math.sin(d_lng / 2) ** 2
+    return 2 * raio * math.asin(min(1.0, math.sqrt(seno)))
+
+
+def hit_compativel(lat: float, lng: float, cidade: str, uf: str, city_lookup: dict) -> bool:
+    """Ponto de bairro precisa estar a até MAX_BAIRRO_DIST_KM da sede do município.
+
+    Sem centroide de referência (região administrativa, grafia divergente),
+    o ponto é aceito para preservar o comportamento atual — nunca removemos
+    posição por falta de referência, só por contradição com ela.
+    """
+    centro = city_lookup.get(f"{normalizar(cidade)}|{uf}")
+    if centro is None:
+        return True
+    return haversine_km(lat, lng, centro[0], centro[1]) <= MAX_BAIRRO_DIST_KM
+
+
 def run():
     uf_filter = None
     force = '--force' in sys.argv
@@ -154,7 +183,7 @@ def run():
     if uf_filter:
         ufs = [u for u in ufs if u == uf_filter]
 
-    stats = {'nominatim': 0, 'cache_hit': 0, 'fallback_city': 0, 'already_geocoded': 0, 'failed': 0, 'total': 0}
+    stats = {'nominatim': 0, 'cache_hit': 0, 'fallback_city': 0, 'already_geocoded': 0, 'failed': 0, 'total': 0, 'rejeitado_longe': 0}
     requests_made = 0
 
     for uf in ufs:
@@ -190,14 +219,18 @@ def run():
             nivel = "desconhecido"
             origem = "sem-coordenada"
 
-            # 1. Cache
+            # 1. Cache (com guard: entrada legada envenenada é ignorada e reconsultada)
             hit = cache.get(cache_key)
-            if hit:
+            if hit and hit_compativel(hit["lat"], hit["lng"], cidade, uf_code, city_lookup):
                 coords = (hit["lat"], hit["lng"])
                 nivel, origem = hit.get("nivel", "bairro"), hit.get("origem", "cache")
                 stats['cache_hit'] += len(imoveis)
             else:
-                # 2. Nominatim (por bairro)
+                if hit:
+                    stats['rejeitado_longe'] += len(imoveis)
+                    print(f"   ⚠️ cache rejeitado ({bairro or '—'}, {cidade}/{uf_code}): "
+                          f"ponto fora da cidade; reconsultando")
+                # 2. Nominatim (por bairro, com guard contra homônimo de outra cidade/UF)
                 if bairro:
                     coords = geocode_bairro(bairro, cidade, uf_code)
                     requests_made += 1
@@ -206,6 +239,12 @@ def run():
                     if requests_made % 50 == 0:
                         save_cache(cache, cache_file)
                         print(f"   ... {requests_made} requests feitos")
+
+                    if coords and not hit_compativel(coords[0], coords[1], cidade, uf_code, city_lookup):
+                        print(f"   ⚠️ Nominatim rejeitado ({bairro}, {cidade}/{uf_code}): "
+                              f"({coords[0]:.4f}, {coords[1]:.4f}) longe da sede; usando centroide")
+                        stats['rejeitado_longe'] += len(imoveis)
+                        coords = None
 
                 if coords:
                     nivel, origem = "bairro", "nominatim"
@@ -248,6 +287,7 @@ def run():
     print(f"   Nominatim (bairro):   {stats['nominatim']}")
     print(f"   Cache hit:            {stats['cache_hit']}")
     print(f"   Fallback (cidade):    {stats['fallback_city']}")
+    print(f"   Rejeitado (longe):    {stats['rejeitado_longe']}")
     print(f"   Sem coordenada:       {stats['failed']}")
     print(f"   Total:                {stats['total']}")
     print(f"   Requests Nominatim:   {requests_made}")

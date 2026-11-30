@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- Preço e compra -->
-    <section class="bg-white rounded-xl border border-gray-200 p-4" aria-label="Preço e compra">
+    <section class="bg-surface rounded-xl border border-gray-200 p-4" aria-label="Preço e compra">
       <h2 class="text-sm font-bold text-gray-900 mb-3">Preço e compra</h2>
       <p v-if="prefill" class="text-xs text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 mb-3" role="status">
         Anúncio {{ prefill.propertyId }}/{{ prefill.uf }} pré-preenchido (editável).
@@ -34,8 +34,9 @@
     </section>
 
     <!-- Reforma, desocupação, mensais -->
-    <section class="bg-white rounded-xl border border-gray-200 p-4" aria-label="Reforma e custos mensais">
+    <section class="bg-surface rounded-xl border border-gray-200 p-4" aria-label="Reforma e custos mensais">
       <h2 class="text-sm font-bold text-gray-900 mb-3">Reforma, desocupação e mensais</h2>
+      <p class="text-xs text-gray-500 mb-3">Informe cada custo. Use 0 apenas quando sua hipótese for ausência dessa despesa; campo em branco não é zero.</p>
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-medium text-gray-500 mb-1" for="via-reforma">Reforma (R$)</label>
@@ -65,7 +66,7 @@
     </section>
 
     <!-- Financiamento -->
-    <section v-if="model.modoCompra === 'financiada'" class="bg-white rounded-xl border border-gray-200 p-4" aria-label="Financiamento">
+    <section v-if="model.modoCompra === 'financiada'" class="bg-surface rounded-xl border border-gray-200 p-4" aria-label="Financiamento">
       <h2 class="text-sm font-bold text-gray-900 mb-3">Financiamento <span class="font-normal text-gray-400">(taxa fixa, parcela base)</span></h2>
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -95,7 +96,7 @@
     </section>
 
     <!-- Revenda -->
-    <section class="bg-white rounded-xl border border-gray-200 p-4" aria-label="Revenda">
+    <section class="bg-surface rounded-xl border border-gray-200 p-4" aria-label="Revenda">
       <h2 class="text-sm font-bold text-gray-900 mb-3">Revenda</h2>
       <div class="grid grid-cols-2 gap-3">
         <div>
@@ -153,20 +154,3 @@ function patch(p: Partial<ViabilityFormModel>) {
   emit('update', p)
 }
 </script>
-
-<style>
-.view-btn {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  color: #4b5563;
-  background: white;
-}
-.view-btn-active {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-  color: white;
-}
-</style>

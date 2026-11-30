@@ -39,8 +39,13 @@ def validar_diretorio(data_dir: str, uf_filter: str | None = None) -> list:
             manifest = json.load(f)
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
             return [f"manifest.json corrompido — {e}"]
-    if not manifest:
+    if not isinstance(manifest, list) or not manifest:
         return ["manifest.json está vazio"]
+    if any(not isinstance(entry, dict) or entry.get('uf') not in UFS_ESPERADAS for entry in manifest):
+        return ['manifest.json contém UF/registro inválido']
+    manifest_ufs = [entry['uf'] for entry in manifest]
+    if len(set(manifest_ufs)) != len(manifest_ufs):
+        erros.append('manifest.json contém UFs duplicadas')
 
     ufs = [e["uf"] for e in manifest]
     if uf_filter:
@@ -70,7 +75,6 @@ def validar_diretorio(data_dir: str, uf_filter: str | None = None) -> list:
             continue
         if len(data) == 0:
             print(f"⚠️ {uf}: nenhum imóvel disponível na lista atual")
-            continue
 
         for idx, im in enumerate(data):
             for erro in validar_registro(im, uf):
@@ -103,7 +107,7 @@ def validar_diretorio(data_dir: str, uf_filter: str | None = None) -> list:
             erros.append("dataset inteiro está vazio")
         faltantes = [uf for uf in UFS_ESPERADAS if uf not in [e["uf"] for e in manifest]]
         if faltantes:
-            print(f"⚠️ UFs fora do manifest: {', '.join(faltantes)}")
+            erros.append(f"UFs ausentes do manifest: {', '.join(faltantes)}")
 
         meta_path = os.path.join(data_dir, "meta.json")
         if os.path.exists(meta_path):
@@ -115,6 +119,24 @@ def validar_diretorio(data_dir: str, uf_filter: str | None = None) -> list:
                 erros.append(f"meta ufs={meta.get('ufs')} diverge do manifest ({len(manifest)})")
             if not meta.get("collectionId"):
                 print("⚠️ meta.json sem collectionId (dataset legado, anterior à Etapa 0)")
+            else:
+                collection_id = meta['collectionId']
+                for entry in manifest:
+                    if entry.get('collectionId') != collection_id:
+                        erros.append(f"{entry['uf']}: collectionId diverge do meta")
+                    expected_status = 'ok' if entry.get('total', 0) else 'ok-zero'
+                    if entry.get('status') != expected_status:
+                        erros.append(f"{entry['uf']}: status diverge do total")
+                results = meta.get('resultadosPorUf')
+                if (not isinstance(results, list)
+                        or any(not isinstance(result, dict) for result in results)
+                        or sorted(result.get('uf', '') for result in results) != sorted(manifest_ufs)):
+                    erros.append('meta resultadosPorUf não cobre as mesmas UFs do manifest')
+                else:
+                    for result in results:
+                        entry = next(entry for entry in manifest if entry['uf'] == result['uf'])
+                        if result.get('registros') != entry.get('total') or result.get('status') != entry.get('status'):
+                            erros.append(f"meta resultadosPorUf {result['uf']}: total/status divergente")
 
         resumo_path = os.path.join(data_dir, "resumo-brasil.json")
         if os.path.exists(resumo_path):
@@ -141,7 +163,7 @@ def validar_diretorio(data_dir: str, uf_filter: str | None = None) -> list:
                     with open(meta_path, encoding="utf-8") as f:
                         meta_check = json.load(f)
                     if meta_check.get("collectionId") and historico.get("datasetRef") != meta_check.get("collectionId"):
-                        print(f"⚠️ historico datasetRef={historico.get('datasetRef')} diverge da coleta aceita ({meta_check.get('collectionId')})")
+                        erros.append(f"historico datasetRef={historico.get('datasetRef')} diverge da coleta aceita ({meta_check.get('collectionId')})")
 
         print(f"ℹ️ cobertura: {total} imóveis, {sem_preco} sem preço, "
               f"{sem_coordenada} sem coordenadas (baseline {BASELINE_TOTAL} em {BASELINE_DATA})")

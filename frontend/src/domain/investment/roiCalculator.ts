@@ -1,4 +1,5 @@
 import type { SettledCashFlow, SettledFinancing } from './cashFlow'
+import { tirMensal } from './irr'
 import type { CashFlowRow, ResaleInputDto, ResaleMetricsDto } from './types'
 
 /**
@@ -60,15 +61,21 @@ export function computeMetrics(args: MetricInputs): ResaleMetricsDto {
   const recebimentoFinal = receitaLiquida - settled.saldoNaVenda
   const resultadoCaixa = recebimentoFinal - saidasCapital
 
-  if (lucroLiquido !== resultadoCaixa) throw new InvestmentInvariantError()
+  if (lucroLiquido !== resultadoCaixa || BigInt(cash.rows[cash.rows.length - 1].acumuladoCents) !== resultadoCaixa
+    || cash.rows.reduce((sum, row) => sum + BigInt(row.entradasCents) - BigInt(row.saidasCents), 0n) !== resultadoCaixa) throw new InvestmentInvariantError()
 
   const desembolsoInicial = BigInt(cash.rows[0].saidasCents)
   let minimo = 0n
+  let anterior = 0n
   for (const row of cash.rows) {
+    const antesDaReceita = anterior - BigInt(row.saidasCents)
+    if (antesDaReceita < minimo) minimo = antesDaReceita
     const acc = BigInt((row as CashFlowRow).acumuladoCents)
     if (acc < minimo) minimo = acc
+    anterior = acc
   }
   const aporteFechamento = recebimentoFinal < 0n ? -recebimentoFinal : 0n
+  const tir = tirMensal(cash.rows.map(r => BigInt(r.entradasCents) - BigInt(r.saidasCents)))
 
   // Ponto de equilíbrio: P(1−p) = Saídas + Dfix + I + S (teto; hipótese tributária declarada).
   let pontoEquilibrio: bigint | null = null
@@ -103,6 +110,8 @@ export function computeMetrics(args: MetricInputs): ResaleMetricsDto {
     aporteFechamentoCents: aporteFechamento.toString(),
     roiBp: toBasisPoints(resultadoCaixa, saidasCapital),
     margemBp: precoVenda > 0n ? toBasisPoints(resultadoCaixa, precoVenda) : null,
+    tirMensal: tir?.mensal ?? null,
+    tirAnualizada: tir?.anualizada ?? null,
     pontoEquilibrioCents: pontoEquilibrio !== null ? pontoEquilibrio.toString() : null,
     pontoEquilibrioNota: pontoNota,
   }

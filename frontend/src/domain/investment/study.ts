@@ -29,6 +29,8 @@ export interface ViabilityStudy {
     uf: string | null
     collectionId: string | null
     observedAt: string | null
+    source?: string | null
+    priceCents?: string | null
   }
   base: ResaleInputDto
   scenarios: ScenarioDef[]
@@ -50,7 +52,10 @@ export function exportStudy(args: {
     base: checked.input,
     scenarios: args.scenarios,
   }
-  return JSON.stringify(study)
+  const text = JSON.stringify(study)
+  const valid = validateStudy(text)
+  if (!valid.ok) throw new Error(valid.error)
+  return text
 }
 
 export function validateStudy(text: string): { ok: true; study: ViabilityStudy } | { ok: false; error: string } {
@@ -67,19 +72,33 @@ export function validateStudy(text: string): { ok: true; study: ViabilityStudy }
   if (s.schemaVersion !== STUDY_SCHEMA) {
     return { ok: false, error: `Versão de formato incompatível (esperado: ${STUDY_SCHEMA}).` }
   }
+  const engines = s.engines as ViabilityStudy['engines'] | undefined
+  if (!engines || engines.investment !== INVESTMENT_ENGINE || engines.financing !== 'financing-v1' || engines.acquisition !== 'acquisition-v1') return { ok: false, error: 'Motores ausentes ou incompatíveis.' }
+  if (typeof s.exportedAt !== 'string' || !Number.isFinite(Date.parse(s.exportedAt))) return { ok: false, error: 'Data da simulação inválida.' }
+  if (!validStudySnapshot(s.snapshot)) return { ok: false, error: 'Snapshot ausente ou inválido.' }
   const base = validateResaleInput(s.base)
   if (!base.ok) return { ok: false, error: `Base inválida: ${base.errors.map(e => e.message).join(' ')}` }
-  if (!Array.isArray(s.scenarios)) return { ok: false, error: 'Cenários ausentes.' }
-  for (const def of s.scenarios as ScenarioDef[]) {
-    if (typeof def?.id !== 'string' || typeof def?.overrides !== 'object' || def?.overrides === null) {
-      return { ok: false, error: 'Cenário inválido no arquivo.' }
-    }
-  }
-  // Reexecução valida cenários contra a base (overrides fora de limite são barrados aqui).
-  try {
-    runScenarios(base.input, s.scenarios as ScenarioDef[])
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : 'Cenários inválidos.' }
-  }
+  const scenarios = validateScenarioSet(base.input, s.scenarios)
+  if (scenarios) return { ok: false, error: scenarios }
   return { ok: true, study: { ...(s as unknown as ViabilityStudy), base: base.input } }
+}
+
+export function validStudySnapshot(raw: unknown): raw is ViabilityStudy['snapshot'] {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return false
+  const s = raw as Record<string, unknown>
+  if (['propertyId', 'uf', 'collectionId', 'observedAt'].some(key => s[key] !== null && typeof s[key] !== 'string')) return false
+  if (s.uf !== null && !/^[A-Z]{2}$/.test(String(s.uf))) return false
+  if (s.observedAt !== null && !Number.isFinite(Date.parse(String(s.observedAt)))) return false
+  if (s.source !== undefined && s.source !== null && typeof s.source !== 'string') return false
+  if (s.priceCents !== undefined && s.priceCents !== null && (typeof s.priceCents !== 'string' || !/^\d+$/.test(s.priceCents))) return false
+  return true
+}
+
+export function validateScenarioSet(base: ResaleInputDto, raw: unknown): string | null {
+  if (!Array.isArray(raw) || raw.length !== 3) return 'Os três cenários são obrigatórios.'
+  if (new Set(raw.map(def => def?.id)).size !== 3 || !['pessimista', 'base', 'otimista'].every(id => raw.some(def => def?.id === id))) return 'Identificadores de cenários inválidos.'
+  if (raw.some(def => typeof def?.rotulo !== 'string' || !def.rotulo.trim() || typeof def?.overrides !== 'object' || def.overrides === null || Array.isArray(def.overrides))) return 'Cenário inválido no arquivo.'
+  const outcomes = runScenarios(base, raw as ScenarioDef[])
+  const failed = outcomes.find(outcome => !outcome.result || outcome.error)
+  return failed ? failed.error || 'Cenário inválido.' : null
 }

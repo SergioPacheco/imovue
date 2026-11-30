@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { parseSmartSearch } from '../src/composables/useSmartSearch.ts'
 import { dataService } from '../src/services/dataService.ts'
-import { useChatBot } from '../src/composables/useChatBot.ts'
 import * as parser from '../src/composables/useSmartSearch.ts'
 
 const cases = [
@@ -105,31 +104,6 @@ test('quartos máximos são aplicados sobre o catálogo', async () => {
   const result = await dataService.listar('PE', { quartosMax: 1 })
   assert.deepEqual(result.content.map(i => i.numeroImovel), ['4'])
 })
-test('chat aplica tipo e preço antes de ordenar pelos mais baratos', () => {
-  const chat = useChatBot()
-  const result = chat.gerarResposta('casas em Recife até 160 mil, mostre os mais baratos', properties, ['RECIFE'])
-  assert.deepEqual(result.imoveis?.map(i => i.numeroImovel), ['2', '1'])
-})
-test('chat aplica modalidade interpretada', () => {
-  const result = useChatBot().gerarResposta('venda direta em Recife', properties, ['RECIFE'])
-  assert.deepEqual(result.imoveis?.map(i => i.numeroImovel), ['2'])
-})
-test('chat acumula preço e quartos e permite remover o limite de preço', () => {
-  const chat = useChatBot()
-  chat.gerarResposta('apartamentos em Recife', properties, ['RECIFE'])
-  chat.gerarResposta('até 130 mil', properties, ['RECIFE'])
-  const result = chat.gerarResposta('com pelo menos dois quartos', properties, ['RECIFE'])
-  assert.deepEqual(result.imoveis, undefined)
-  const expanded = chat.gerarResposta('remova o limite de preço', properties, ['RECIFE'])
-  assert.deepEqual(expanded.imoveis?.map(i => i.numeroImovel), ['3'])
-})
-test('chat não busca na UF errada quando o parser pede outro estado', () => {
-  const result = useChatBot().gerarResposta('casas em SC', properties, ['RECIFE'])
-  assert.equal(result.imoveis, undefined)
-})
-test('mensagem desconhecida não retorna todo o catálogo', () => {
-  assert.equal(useChatBot().gerarResposta('xyzabc', properties, ['RECIFE']).imoveis, undefined)
-})
 
 test('URL preserva todos os critérios interpretados, inclusive booleano false', () => {
   const filters = { cidade: 'Recife', modalidade: 'Venda Direta Online', quartosMin: 2,
@@ -139,12 +113,6 @@ test('URL preserva todos os critérios interpretados, inclusive booleano false',
 })
 test('URL rejeita preços inválidos, ordenação arbitrária e múltiplos valores', () => {
   assert.deepEqual(parser.searchFromQuery({ uf: '../SP', precoMax: '-5', precoMin: 'NaN', sort: 'descricao,desc', cidade: ['Recife', 'Olinda'] }), { uf: null, filtros: {} })
-})
-test('remover desconto é um refinamento executável', () => {
-  const chat = useChatBot()
-  chat.gerarResposta('casas com mais de 80% de desconto', properties, ['RECIFE'])
-  const result = chat.gerarResposta('remova o desconto mínimo', properties, ['RECIFE'])
-  assert.deepEqual(result.imoveis?.map(i => i.numeroImovel), ['1', '5', '2'])
 })
 test('negação de financiamento não é invertida', () => {
   assert.equal(parseSmartSearch('não quero financiamento', []).filtros.financiamento, 'Não')

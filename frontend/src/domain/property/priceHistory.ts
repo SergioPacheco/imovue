@@ -36,8 +36,8 @@ export interface TrailSummary {
 export function summarizeTrail(trail: HistoryTrail, collections: HistoryCollection[]): TrailSummary {
   const dates = new Map(collections.map(c => [c.c, c.t] as const))
   const order = new Map(collections.map((c, i) => [c.c, i] as const))
-  const observations = [...trail.observations]
-    .sort((a, b) => (order.get(a.c) ?? 0) - (order.get(b.c) ?? 0))
+  const observations = trail.observations
+    .toSorted((a, b) => (order.get(a.c) ?? 0) - (order.get(b.c) ?? 0))
     .map(o => ({ collectionId: o.c, observedAt: dates.get(o.c) ?? null, price: o.price, discount: o.discount }))
 
   const gaps: HistoryGap[] = []

@@ -19,7 +19,7 @@
       <p v-if="basesDiferem" class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2" role="status">
         Bases de área diferentes entre os imóveis (privativa/terreno/total) — o preço/m² não é diretamente comparável. Veja a base em cada coluna.
       </p>
-      <section class="bg-white rounded-xl border border-gray-200 overflow-hidden" aria-label="Comparativo">
+      <section class="bg-surface rounded-xl border border-gray-200 overflow-hidden" aria-label="Comparativo">
         <div class="overflow-x-auto">
           <table class="w-full text-xs min-w-[560px]">
             <thead>
@@ -86,7 +86,7 @@
       </section>
       <p class="text-[11px] text-gray-400">Capital requerido aproximado pelo subtotal de aquisição (sem financiamento considerado — ver Viabilidade). Comparação não é recomendação de compra.</p>
       <div class="no-print">
-        <button @click="print" class="btn-secondary text-sm">🖨️ Imprimir comparativo</button>
+        <PrintButton label="Imprimir comparativo" />
       </div>
     </div>
   </div>
@@ -102,6 +102,7 @@ import { averagePrice, SCORE_MAX, SCORE_VERSION } from '@/domain/score/score'
 import { buildComparisonEntry, type ComparisonEntry } from '@/domain/property/compare'
 import { dataService } from '@/services/dataService'
 import { formatCents } from '@/utils/format'
+import PrintButton from '@/components/PrintButton.vue'
 
 useSeoHead({ title: 'Comparar imóveis', description: 'Compare 2 ou 3 imóveis da Caixa lado a lado.', robots: 'noindex,follow' })
 
@@ -133,10 +134,6 @@ function baseLabel(base: ComparisonEntry['areaBase']): string {
 
 function curto(text: string): string {
   return text.length > 90 ? `${text.slice(0, 90)}…` : text
-}
-
-function print() {
-  window.print()
 }
 
 function voltar() {

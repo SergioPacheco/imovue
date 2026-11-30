@@ -39,11 +39,11 @@ def validar_registro(imovel: dict, uf_esperada: str) -> list:
         erros.append(f"uf {imovel.get('uf')!r} diverge da UF do arquivo ({uf_esperada})")
     if not imovel.get("cidade") or not str(imovel.get("cidade")).strip():
         erros.append("cidade ausente ou vazia")
-    preco = imovel.get("precoVenda")
-    if preco is not None and (
-        not isinstance(preco, (int, float)) or not math.isfinite(preco) or preco <= 0
-    ):
-        erros.append(f"precoVenda inválido: {preco!r}")
+    for field in ('precoVenda', 'valorAvaliacao'):
+        value = imovel.get(field)
+        if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))
+                                  or not math.isfinite(value) or value <= 0):
+            erros.append(f"{field} inválido: {value!r}")
     desconto = imovel.get("percentualDesconto")
     if desconto is not None and (
         not isinstance(desconto, (int, float)) or not math.isfinite(desconto) or desconto < 0 or desconto > 100

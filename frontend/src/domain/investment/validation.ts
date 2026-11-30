@@ -73,6 +73,7 @@ export function validateResaleInput(raw: unknown): { ok: true; input: ResaleInpu
       errors.push({ field: 'compra.aquisicao.precoCents', code: 'ACQUISITION_PRICE_MISMATCH', message: 'Preço da aquisição deve ser igual ao preço de compra (fonte única).' })
     }
     for (const item of aq.input.itens) {
+      if ((item.period ?? 0) > Number(venda.mes)) errors.push({ field: `compra.aquisicao.itens.${item.id}.period`, code: 'COST_MONTH_RANGE', message: 'Custo de aquisição não pode ser pago após a venda.' })
       if (OVERLAP_IDS.includes(item.id) && (item.status === 'confirmed' || item.status === 'estimated')) {
         errors.push({
           field: `compra.aquisicao.itens.${item.id}`, code: 'ACQUISITION_OVERLAP',

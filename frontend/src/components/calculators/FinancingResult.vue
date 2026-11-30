@@ -1,19 +1,19 @@
 <template>
   <div class="space-y-4">
     <div class="grid grid-cols-2 gap-3">
-      <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+      <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center">
         <div class="text-lg font-bold text-gray-900">{{ formatCents(first?.basePaymentCents) }}</div>
         <div class="text-xs text-gray-500">1ª parcela (base)</div>
       </div>
-      <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+      <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center">
         <div class="text-lg font-bold text-gray-900">{{ formatCents(last?.basePaymentCents) }}</div>
         <div class="text-xs text-gray-500">Última parcela (base)</div>
       </div>
-      <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+      <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center">
         <div class="text-lg font-bold text-orange-600">{{ formatCents(result.totalInterestCents) }}</div>
         <div class="text-xs text-gray-500">Juros totais</div>
       </div>
-      <div class="bg-white rounded-xl border border-gray-200 p-4 text-center">
+      <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center">
         <div class="text-lg font-bold text-gray-900">{{ formatCents(result.totalBasePaymentsCents) }}</div>
         <div class="text-xs text-gray-500">Total das parcelas base</div>
       </div>
@@ -31,7 +31,7 @@
       </ul>
     </div>
 
-    <div class="bg-white rounded-xl border border-gray-200 p-4">
+    <div class="bg-surface rounded-xl border border-gray-200 p-4">
       <h3 class="text-sm font-semibold text-gray-900 mb-2">Premissas e versões</h3>
       <ul class="text-xs text-gray-600 space-y-1 list-disc pl-4">
         <li>Financiado: {{ formatCents(result.principalCents) }} (preço {{ formatCents(priceCents) }} − entrada {{ formatCents(downCents) }})</li>

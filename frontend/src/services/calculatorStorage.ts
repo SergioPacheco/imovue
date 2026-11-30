@@ -1,6 +1,10 @@
 import { FINANCING_ENGINE, type FinancingInputDto } from '@/domain/financing/types'
 import { ACQUISITION_ENGINE, type AcquisitionInputDto } from '@/domain/acquisition/acquisitionCosts'
 import type { ResaleInputDto, ScenarioDef } from '@/domain/investment/types'
+import { validateResaleInput } from '@/domain/investment/validation'
+import { validateScenarioSet, validStudySnapshot, type ViabilityStudy } from '@/domain/investment/study'
+import { validateFinancingInput } from '@/domain/financing/validation'
+import { validateAcquisitionInput } from '@/domain/acquisition/acquisitionCosts'
 import { INVESTMENT_ENGINE } from '@/domain/investment/types'
 
 /**
@@ -19,9 +23,9 @@ export const CALCULATOR_SCHEMA = 1 as const
 
 export interface StoredCalculatorState {
   schemaVersion: typeof CALCULATOR_SCHEMA
-  financing?: { input: FinancingInputDto; engineVersion: string; collectionId: string | null; savedAt: string }
-  acquisition?: { input: AcquisitionInputDto; engineVersion: string; collectionId: string | null; savedAt: string }
-  viability?: { input: ResaleInputDto; scenarios: ScenarioDef[]; engineVersion: string; collectionId: string | null; savedAt: string }
+  financing?: { input: FinancingInputDto; engineVersion: string; collectionId: string | null; snapshot?: ViabilityStudy['snapshot']; savedAt: string }
+  acquisition?: { input: AcquisitionInputDto; engineVersion: string; collectionId: string | null; snapshot?: ViabilityStudy['snapshot']; savedAt: string }
+  viability?: { input: ResaleInputDto; scenarios: ScenarioDef[]; engineVersion: string; collectionId: string | null; snapshot?: ViabilityStudy['snapshot']; savedAt: string }
 }
 
 export type LoadStatus =
@@ -38,61 +42,66 @@ function readRaw(): unknown {
   }
 }
 
-function isValidFinancing(input: unknown): input is FinancingInputDto {
-  return typeof input === 'object' && input !== null
-    && (input as FinancingInputDto).schemaVersion === 1
-}
-
-function isValidAcquisition(input: unknown): input is AcquisitionInputDto {
-  return typeof input === 'object' && input !== null
-    && (input as AcquisitionInputDto).schemaVersion === 1
+function validateState(raw: unknown): raw is StoredCalculatorState {
+  if (typeof raw !== 'object' || raw === null || (raw as StoredCalculatorState).schemaVersion !== CALCULATOR_SCHEMA) return false
+  const state = raw as StoredCalculatorState
+  for (const [key, engine] of [['financing', FINANCING_ENGINE], ['acquisition', ACQUISITION_ENGINE], ['viability', INVESTMENT_ENGINE]] as const) {
+    const entry = state[key]
+    if (!entry) continue
+    if (entry.engineVersion !== engine || typeof entry.savedAt !== 'string' || !Number.isFinite(Date.parse(entry.savedAt)) || (entry.collectionId !== null && typeof entry.collectionId !== 'string')) return false
+    if (entry.snapshot !== undefined && !validStudySnapshot(entry.snapshot)) return false
+  }
+  if (state.financing && !validateFinancingInput(state.financing.input).ok) return false
+  if (state.acquisition && !validateAcquisitionInput(state.acquisition.input).ok) return false
+  if (state.viability && (!validateResaleInput(state.viability.input).ok || validateScenarioSet(state.viability.input, state.viability.scenarios))) return false
+  return true
 }
 
 export function loadCalculators(): LoadStatus {
-  const raw = readRaw()
-  if (!raw) return { status: 'empty', data: null }
-  if (typeof raw !== 'object' || raw === null || (raw as StoredCalculatorState).schemaVersion !== CALCULATOR_SCHEMA) {
-    return { status: 'incompatible', data: null }
-  }
-  const state = raw as StoredCalculatorState
-  if (state.financing && !isValidFinancing(state.financing.input)) return { status: 'incompatible', data: null }
-  if (state.acquisition && !isValidAcquisition(state.acquisition.input)) return { status: 'incompatible', data: null }
-  if (state.viability && (typeof state.viability.input !== 'object' || state.viability.input === null
-    || (state.viability.input as ResaleInputDto).schemaVersion !== 1 || !Array.isArray(state.viability.scenarios))) {
-    return { status: 'incompatible', data: null }
-  }
-  return { status: 'ok', data: state }
+  try {
+    const text = localStorage.getItem(STORAGE_KEY)
+    if (text === null) return { status: 'empty', data: null }
+    const raw: unknown = JSON.parse(text)
+    return validateState(raw) ? { status: 'ok', data: raw } : { status: 'incompatible', data: null }
+  } catch { return { status: 'incompatible', data: null } }
 }
 
 function write(state: StoredCalculatorState) {
+  if (!validateState(state)) throw new Error('Simulação inválida ou incompatível.')
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
 }
 
 function current(): StoredCalculatorState {
   const loaded = loadCalculators()
+  if (loaded.status === 'incompatible') throw new Error('Dados salvos em formato incompatível: exporte ou exclua antes de salvar.')
   return loaded.status === 'ok' && loaded.data ? loaded.data : { schemaVersion: CALCULATOR_SCHEMA }
 }
 
-export function saveFinancing(input: FinancingInputDto, collectionId: string | null) {
+export function saveFinancing(input: FinancingInputDto, collectionId: string | null, snapshot?: ViabilityStudy['snapshot']) {
   const state = current()
-  state.financing = { input, engineVersion: FINANCING_ENGINE, collectionId, savedAt: new Date().toISOString() }
+  state.financing = { input, engineVersion: FINANCING_ENGINE, collectionId, ...(snapshot ? { snapshot } : {}), savedAt: new Date().toISOString() }
   write(state)
 }
 
-export function saveAcquisition(input: AcquisitionInputDto, collectionId: string | null) {
+export function saveAcquisition(input: AcquisitionInputDto, collectionId: string | null, snapshot?: ViabilityStudy['snapshot']) {
   const state = current()
-  state.acquisition = { input, engineVersion: ACQUISITION_ENGINE, collectionId, savedAt: new Date().toISOString() }
+  state.acquisition = { input, engineVersion: ACQUISITION_ENGINE, collectionId, ...(snapshot ? { snapshot } : {}), savedAt: new Date().toISOString() }
   write(state)
 }
 
-export function saveViability(input: ResaleInputDto, scenarios: ScenarioDef[], collectionId: string | null) {
+export function saveViability(input: ResaleInputDto, scenarios: ScenarioDef[], collectionId: string | null, snapshot?: ViabilityStudy['snapshot']) {
   const state = current()
-  state.viability = { input, scenarios, engineVersion: INVESTMENT_ENGINE, collectionId, savedAt: new Date().toISOString() }
+  state.viability = { input, scenarios, engineVersion: INVESTMENT_ENGINE, collectionId, ...(snapshot ? { snapshot } : {}), savedAt: new Date().toISOString() }
   write(state)
 }
 
 export function eraseCalculators() {
   try { localStorage.removeItem(STORAGE_KEY) } catch { /* navegação privada */ }
+}
+
+/** Preserve incompatible data so the user can voluntarily recover the original file. */
+export function exportStoredCalculators(): string {
+  try { return localStorage.getItem(STORAGE_KEY) || '{}' } catch { return '{}' }
 }
 
 /** Valida JSON de intercâmbio (exportado voluntariamente) antes de importar. */
@@ -108,8 +117,7 @@ export function validateImportPayload(text: string): { ok: true; data: StoredCal
   if (payload.schemaVersion !== CALCULATOR_SCHEMA) {
     return { ok: false, error: `Versão de formato incompatível (esperado: ${CALCULATOR_SCHEMA}).` }
   }
-  if (payload.financing && !isValidFinancing(payload.financing.input)) return { ok: false, error: 'Simulação de financiamento inválida.' }
-  if (payload.acquisition && !isValidAcquisition(payload.acquisition.input)) return { ok: false, error: 'Simulação de aquisição inválida.' }
+  if (!validateState(payload)) return { ok: false, error: 'Simulação inválida ou motor incompatível.' }
   if (JSON.stringify(payload).length > 256 * 1024) return { ok: false, error: 'Arquivo acima do limite de 256 KiB.' }
   return { ok: true, data: payload }
 }

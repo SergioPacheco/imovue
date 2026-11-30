@@ -41,14 +41,16 @@ export function validatePolygonRing(ring: [number, number][]): { ok: true; ring:
   const [fx, fy] = closed[0]
   const [lx, ly] = closed[closed.length - 1]
   if (fx !== lx || fy !== ly) closed.push([fx, fy])
+  const area = closed.reduce((sum, [x, y], i) => { const next = closed[(i + 1) % closed.length]; return sum + x * next[1] - next[0] * y }, 0)
   if (ringSelfIntersects(closed)) {
     return { ok: false, code: 'POLYGON_SELF_INTERSECT', message: 'Polígono com auto-interseção. Desenhe um contorno simples.' }
   }
+  if (Math.abs(area) < 1e-12) return { ok: false, code: 'POLYGON_DEGENERATE', message: 'Polígono precisa delimitar uma área.' }
   return { ok: true, ring: closed }
 }
 
 export function validateRadius(center: LatLng, km: number): { ok: true } | RegionError {
-  if (!Number.isFinite(center.lat) || !Number.isFinite(center.lng)) {
+  if (!Number.isFinite(center.lat) || !Number.isFinite(center.lng) || Math.abs(center.lat) > 90 || Math.abs(center.lng) > 180) {
     return { ok: false, code: 'RADIUS_CENTER', message: 'Ponto de referência inválido.' }
   }
   if (!Number.isFinite(km) || km <= 0) {
@@ -143,4 +145,23 @@ export function addRegionToList(list: Region[], region: Region): { ok: true; lis
   const size = checkSerializedSize(next)
   if (!size.ok) return size
   return { ok: true, list: next }
+}
+
+/** Validate untrusted local/session geometry before it reaches Leaflet or spatial predicates. */
+export function validRegions(value: unknown): value is Region[] {
+  if (!Array.isArray(value) || value.length > MAX_REGIONS) return false
+  const text = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0 && v.length <= 160
+  const ids = new Set<string>()
+  for (const r of value) {
+    if (!r || typeof r !== 'object' || !text(r.id) || !text(r.name) || ids.has(r.id)) return false
+    ids.add(r.id)
+    if (r.kind === 'city') { if (!text(r.cidade)) return false }
+    else if (r.kind === 'neighborhood') { if (!text(r.cidade) || !text(r.bairro)) return false }
+    else if (r.kind === 'radius') {
+      if (!r.center || typeof r.km !== 'number' || !validateRadius(r.center, r.km).ok) return false
+    } else if (r.kind === 'polygon') {
+      if (!Array.isArray(r.ring) || !r.ring.every((p: unknown) => Array.isArray(p) && p.length === 2) || !validatePolygonRing(r.ring).ok) return false
+    } else return false
+  }
+  return checkSerializedSize(value).ok
 }

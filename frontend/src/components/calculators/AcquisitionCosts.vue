@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-3">
-    <div v-for="(item, idx) in items" :key="item.id" class="bg-white rounded-xl border border-gray-200 p-3">
+    <div v-for="(item, idx) in items" :key="item.id" class="bg-surface rounded-xl border border-gray-200 p-3">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div>
           <p class="text-sm font-semibold text-gray-900">{{ item.rotulo }}</p>
@@ -20,23 +20,26 @@
           <label class="block text-[11px] text-gray-500 mb-0.5">Modo de entrada</label>
           <div class="flex gap-1">
             <button type="button" @click="setMode(item.id, 'valor')" :aria-pressed="!item.rate"
-              class="mini-btn" :class="{ 'mini-btn-active': !item.rate }">Valor</button>
+              class="view-btn" :class="{ 'view-btn-active': !item.rate }">Valor</button>
             <button type="button" @click="setMode(item.id, 'taxa')" :aria-pressed="!!item.rate"
-              class="mini-btn" :class="{ 'mini-btn-active': !!item.rate }">Taxa %</button>
+              class="view-btn" :class="{ 'view-btn-active': !!item.rate }">Taxa %</button>
           </div>
         </div>
         <div v-if="!item.rate">
           <label class="block text-[11px] text-gray-500 mb-0.5">Valor (R$)</label>
-          <input :value="centsToBRL(item.amountCents)" @change="setAmount(item.id, ($event.target as HTMLInputElement).value)"
+          <input :value="amountDrafts[item.id] ?? centsToBRL(item.amountCents)" @input="setAmount(item.id, ($event.target as HTMLInputElement).value)"
             inputmode="decimal" placeholder="0.00" class="input-field text-xs" />
         </div>
         <div v-else>
           <label class="block text-[11px] text-gray-500 mb-0.5">Taxa sobre o preço (%)</label>
-          <input :value="rateToPercent(item.rate?.value)" @change="setRate(item.id, ($event.target as HTMLInputElement).value)"
+          <input :value="rateDrafts[item.id] ?? rateToPercent(item.rate?.value)" @input="setRate(item.id, ($event.target as HTMLInputElement).value)"
             inputmode="decimal" placeholder="Ex.: 3" class="input-field text-xs" />
           <p class="text-[11px] text-gray-500 mt-0.5">Derivado: {{ formatCents(derived(item)) }} (base: preço)</p>
         </div>
       </div>
+      <label v-if="item.status === 'confirmed' || item.status === 'estimated'" class="block text-[11px] text-gray-500 mt-2">Mês do desembolso (0 = compra)
+        <input :value="item.period ?? 0" @input="setPeriod(item.id, ($event.target as HTMLInputElement).value)" type="number" min="0" max="600" :aria-label="`Mês de desembolso de ${item.rotulo}`" class="input-field text-xs mt-1" />
+      </label>
       <p v-else class="text-[11px] mt-2" :class="item.status === 'unknown' ? 'text-amber-700' : 'text-gray-400'">
         {{ item.status === 'unknown' ? 'Desconhecido — o subtotal pode estar subestimado.' : 'Não aplicável a este caso.' }}
       </p>
@@ -48,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+import { reactive } from 'vue'
 import type { AcquisitionItem } from '@/domain/acquisition/acquisitionCosts'
 import { formatCents } from '@/utils/format'
 
@@ -59,6 +63,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'change', items: AcquisitionItem[]): void
 }>()
+const amountDrafts = reactive<Record<string, string>>({})
+const rateDrafts = reactive<Record<string, string>>({})
 
 function clone(): AcquisitionItem[] {
   return JSON.parse(JSON.stringify(props.items)) as AcquisitionItem[]
@@ -69,12 +75,12 @@ function setStatus(id: string, status: string) {
   const item = next.find(i => i.id === id)
   if (!item) return
   item.status = status as AcquisitionItem['status']
+  delete amountDrafts[id]
+  delete rateDrafts[id]
   if (status === 'unknown' || status === 'not-applicable') {
     item.amountCents = null
     if (status === 'not-applicable') item.rate = null
-  } else if (item.amountCents == null && !item.rate) {
-    item.amountCents = '0'
-  }
+  } else item.fonte = 'informado pelo usuário'
   emit('change', next)
 }
 
@@ -83,12 +89,15 @@ function setMode(id: string, mode: 'valor' | 'taxa') {
   const item = next.find(i => i.id === id)
   if (!item) return
   if (mode === 'taxa') {
-    item.rate = { value: '0.03', base: 'preco' }
-    item.amountCents = derive(next, item)
+    item.rate = { value: '', base: 'preco' }
+    item.status = 'estimated'
+    item.amountCents = ''
   } else {
     item.rate = null
-    if (item.amountCents == null) item.amountCents = '0'
+    item.amountCents = null
   }
+  delete amountDrafts[id]
+  delete rateDrafts[id]
   emit('change', next)
 }
 
@@ -145,23 +154,31 @@ function percentToRate(raw: string): string | null {
 }
 
 function setAmount(id: string, raw: string) {
+  amountDrafts[id] = raw
   const cents = brlToCents(raw)
-  if (cents === null) return
   const next = clone()
   const item = next.find(i => i.id === id)
   if (!item) return
-  item.amountCents = cents
+  item.amountCents = cents ?? ''
   emit('change', next)
 }
 
 function setRate(id: string, raw: string) {
+  rateDrafts[id] = raw
   const rate = percentToRate(raw)
-  if (rate === null) return
   const next = clone()
   const item = next.find(i => i.id === id)
   if (!item || !item.rate) return
-  item.rate = { value: rate, base: 'preco' }
-  item.amountCents = derive(next, item)
+  item.rate = { value: rate ?? '', base: 'preco' }
+  item.amountCents = rate === null ? '' : derive(next, item)
+  emit('change', next)
+}
+
+function setPeriod(id: string, raw: string) {
+  const next = clone()
+  const item = next.find(i => i.id === id)
+  if (!item) return
+  item.period = /^\d+$/.test(raw) ? Number(raw) : NaN
   emit('change', next)
 }
 
@@ -170,20 +187,3 @@ function errorFor(index: number): string {
   return hit?.message ?? ''
 }
 </script>
-
-<style>
-.mini-btn {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid #e5e7eb;
-  color: #4b5563;
-  background: white;
-}
-.mini-btn-active {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-  color: white;
-}
-</style>

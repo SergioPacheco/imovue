@@ -122,9 +122,10 @@ function brlToCents(raw: string): bigint | null {
   return BigInt(int) * 100n + BigInt(frac.padEnd(2, '0'))
 }
 
-function percentToFraction(raw: string): string | null {
+function percentToFraction(raw: string, dtoPrecision = false): string | null {
   const v = raw.trim()
-  if (SCIENTIFIC_RE.test(v) || !/^\d+(?:\.\d{1,10})?$/.test(v)) return null
+  const pattern = dtoPrecision ? /^\d+(?:\.\d{1,34})?$/ : /^\d+(?:\.\d{1,10})?$/
+  if (SCIENTIFIC_RE.test(v) || !pattern.test(v)) return null
   const num = Number(v)
   if (!Number.isFinite(num) || num < 0) return null
   // Desloca a vírgula em 2 casas de forma exata por string.
@@ -140,13 +141,13 @@ function percentToFraction(raw: string): string | null {
 }
 
 /** Converte o formulário (percentuais) para o DTO (frações). Erros por campo. */
-export function parseFinancingForm(form: FinancingFormState): ValidationResult {
+export function parseFinancingForm(form: FinancingFormState, options?: { dtoPrecision: boolean }): ValidationResult {
   const errors: ValidationError[] = []
   const price = brlToCents(form.priceBRL)
   if (price === null) errors.push({ field: 'priceBRL', code: 'PRICE_FORMAT', message: 'Preço inválido. Use reais com até 2 decimais (ex.: 250000.50).' })
   const down = brlToCents(form.downBRL || '0')
   if (down === null) errors.push({ field: 'downBRL', code: 'DOWN_FORMAT', message: 'Entrada inválida. Use reais com até 2 decimais.' })
-  const fraction = percentToFraction(form.ratePercent)
+  const fraction = percentToFraction(form.ratePercent, options?.dtoPrecision)
   if (fraction === null) errors.push({ field: 'ratePercent', code: 'RATE_FORMAT', message: 'Taxa inválida. Use percentual com até 10 decimais, sem notação científica.' })
   const term = form.termMonths.trim()
   const termMonths = /^\d+$/.test(term) ? Number(term) : NaN

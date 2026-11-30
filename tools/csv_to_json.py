@@ -16,6 +16,7 @@ import re
 import shutil
 import statistics
 import sys
+import tempfile
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -139,6 +140,13 @@ def extract_fields(descricao: str):
     return tipo, area_total, area_privativa, area_terreno, quartos, vagas
 
 
+def checked_rows(reader, uf):
+    try:
+        yield from reader
+    except csv.Error as error:
+        raise PublicacaoBloqueada(f'{uf}: CSV malformado na linha {reader.line_num}: {error}') from error
+
+
 def parse_csv(filepath: str, uf: str) -> list[dict]:
     imoveis = []
     with open(filepath, "r", encoding="latin-1") as f:
@@ -155,14 +163,39 @@ def parse_csv(filepath: str, uf: str) -> list[dict]:
     if header_idx is None:
         raise PublicacaoBloqueada(f"{uf}: cabeçalho não encontrado em {filepath} (CSV malformado)")
 
-    reader = csv.reader(lines[header_idx:], delimiter=";")
+    reader = csv.reader(lines[header_idx:], delimiter=";", strict=True)
     headers = next(reader)  # cabeçalho
-    # Detecta se tem coluna "Financiamento" (12 cols) ou não (11 cols)
-    has_financiamento = len(headers) >= 12
+    expected = ['Nº do imóvel', 'UF', 'Cidade', 'Bairro', 'Endereço', 'Preço',
+                'Valor de avaliação', 'Desconto', 'Financiamento', 'Descrição',
+                'Modalidade de venda', 'Link de acesso']
+    headers = [header.strip() for header in headers]
+    has_financiamento = headers == expected
+    if not has_financiamento and headers != [h for h in expected if h != 'Financiamento']:
+        raise PublicacaoBloqueada(f'{uf}: cabeçalho inválido em {filepath}')
 
-    for row in reader:
-        if len(row) < 10 or not row[0].strip():
+    for row in checked_rows(reader, uf):
+        # Só linhas fisicamente vazias são ignoradas; delimitadores sem ID
+        # representam dados corrompidos, mesmo no fim do arquivo.
+        if not row or (len(row) == 1 and not row[0].strip()):
             continue
+        if len(row) != len(headers) or not row[0].strip():
+            raise PublicacaoBloqueada(f'{uf}: linha {header_idx + reader.line_num} truncada ou ID vazio')
+        if row[1].strip().upper() != uf:
+            raise PublicacaoBloqueada(f'{uf}: linha {header_idx + reader.line_num} informa outra UF')
+        for column, parse, minimum, maximum in ((5, parse_decimal, 0, None),
+                                               (6, parse_decimal, 0, None),
+                                               (7, parse_percent, 0, 100)):
+            if not row[column].strip():
+                continue
+            numeric = row[column].strip().replace('%', '').strip()
+            valid = (re.fullmatch(r'-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?', numeric)
+                     if column != 7 else re.fullmatch(r'-?\d+(?:[.,]\d+)?', numeric))
+            if not valid:
+                raise PublicacaoBloqueada(f'{uf}: linha {header_idx + reader.line_num}, {headers[column]} malformado')
+            value = parse(row[column])
+            if (value is None or not math.isfinite(value) or (value < minimum if column == 7 else value <= minimum)
+                    or (maximum is not None and value > maximum)):
+                raise PublicacaoBloqueada(f'{uf}: linha {header_idx + reader.line_num}, {headers[column]} inválido')
 
         numero = row[0].strip()
 
@@ -189,7 +222,7 @@ def parse_csv(filepath: str, uf: str) -> list[dict]:
         if desconto is None and preco and avaliacao and avaliacao > 0:
             desconto = round(((avaliacao - preco) / avaliacao) * 100, 2)
         if desconto is not None and (desconto < 0 or desconto > 100):
-            desconto = None
+            raise PublicacaoBloqueada(f'{uf}: desconto calculado fora de 0–100 para {numero}')
 
         if not url.startswith("http"):
             url = f"https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnimovel={numero}"
@@ -218,6 +251,35 @@ def parse_csv(filepath: str, uf: str) -> list[dict]:
         })
 
     return imoveis
+
+
+def promover_arquivos(pairs):
+    """Promove catálogo e histórico juntos; erro de I/O restaura ambos.
+
+    Cada arquivo usa rename atômico. Rollback cobre exceções de execução;
+    leitores concorrentes/queda abrupta exigem publicação por diretório/version.
+    """
+    with tempfile.TemporaryDirectory(prefix='imovue-backup-') as backup:
+        originals, changed = {}, []
+        for index, (_, target) in enumerate(pairs):
+            if os.path.exists(target):
+                original = os.path.join(backup, str(index))
+                shutil.copy2(target, original)
+                originals[target] = original
+            else:
+                originals[target] = None
+        try:
+            for source, target in pairs:
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                os.replace(source, target)
+                changed.append(target)
+        except Exception:
+            for target in reversed(changed):
+                if originals[target] is None:
+                    os.unlink(target)
+                else:
+                    shutil.copy2(originals[target], target)
+            raise
 
 
 def calcular_valor_m2(imovel: dict) -> float | None:
@@ -329,7 +391,7 @@ def run():
     for filename in sorted(os.listdir(INPUT_DIR)):
         if not filename.endswith(".csv"):
             continue
-        m = re.search(r"Lista_imoveis_(\w{2})\.csv", filename)
+        m = re.fullmatch(r"Lista_imoveis_(\w{2})\.csv", filename)
         if m:
             csvs_por_uf[m.group(1)] = os.path.join(INPUT_DIR, filename)
     ausentes = [uf for uf in UFS_ESPERADAS if uf not in csvs_por_uf]
@@ -426,17 +488,22 @@ def run():
 
         # Histórico durável (Etapa 0b): só coletas aceitas geram observações.
         # Falha aqui também bloqueia a promoção.
-        try:
-            hist = record_history(STAGING_DIR, HISTORY_DIR, collection_id)
-        except Exception as e:
-            raise PublicacaoBloqueada(f"histórico rejeitado — {e}")
-        print(f"📚 histórico: {hist['collectionId']} — total {hist['total']}"
-              + ("" if hist.get("idempotent") else f" (+{hist['new']} −{hist['removed']} ~{hist['changed']})"))
-        build_historico_publico()
-        print("📚 historico.json público atualizado")
-
-        for filename in sorted(os.listdir(STAGING_DIR)):
-            os.replace(os.path.join(STAGING_DIR, filename), os.path.join(OUTPUT_DIR, filename))
+        with tempfile.TemporaryDirectory(prefix='imovue-history-') as history_staging:
+            if os.path.isdir(HISTORY_DIR):
+                shutil.copytree(HISTORY_DIR, history_staging, dirs_exist_ok=True)
+            hist = record_history(STAGING_DIR, history_staging, collection_id)
+            public = build_historico_publico(history_staging)
+            with open(os.path.join(STAGING_DIR, 'historico.json'), 'w', encoding='utf-8') as f:
+                json.dump(public, f, ensure_ascii=False)
+            erros = validar_diretorio(STAGING_DIR)
+            if erros:
+                raise PublicacaoBloqueada('histórico/staging inválido: ' + '; '.join(erros))
+            pairs = [(os.path.join(STAGING_DIR, name), os.path.join(OUTPUT_DIR, name))
+                     for name in sorted(os.listdir(STAGING_DIR))]
+            pairs += [(os.path.join(history_staging, name), os.path.join(HISTORY_DIR, name))
+                      for name in sorted(os.listdir(history_staging))]
+            promover_arquivos(pairs)
+        print(f"📚 histórico: {hist['collectionId']} — total {hist['total']}")
         shutil.rmtree(STAGING_DIR, ignore_errors=True)
 
         print(f"\n✅ Publicado: {total_geral} imóveis em {len(manifest)} UFs ({collection_id})")
@@ -444,7 +511,7 @@ def run():
         print(f"📊 Resumo nacional: {resumo['total']} imóveis, "
               f"{resumo['comLocalizacao']} com localização, {resumo['semLocalizacao']} sem")
 
-    except PublicacaoBloqueada as e:
+    except Exception as e:
         shutil.rmtree(STAGING_DIR, ignore_errors=True)
         print(f"❌ Publicação BLOQUEADA — {e}")
         print("   Staging descartado; último dataset aceito preservado.")
