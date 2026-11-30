@@ -5,7 +5,7 @@
 
     <!-- Trilhas -->
     <div class="bg-blue-50 rounded-xl p-5 mb-8 border border-blue-100">
-      <h2 class="text-sm font-bold text-blue-900 mb-3">📚 Trilhas de aprendizado</h2>
+      <h2 class="text-sm font-bold text-blue-900 mb-3">Trilhas de aprendizado</h2>
       <div class="grid sm:grid-cols-3 gap-4 text-xs">
         <div>
           <h3 class="font-semibold text-gray-800 mb-1">Iniciante</h3>
@@ -55,11 +55,14 @@
 </template>
 
 <script setup lang="ts">
-import { articles, getCategories } from '@/data/articles'
+import catalogData from '@/generated/editorial-catalog.json'
+import { categoryOrder } from '@/data/articles'
 import { useSeoHead, getGuidesIndexSeo } from '@/composables/useSeoHead'
+import type { EditorialCatalog } from '@/types'
 
-const categories = getCategories()
-const byCategory = (cat: string) => articles.filter(a => a.category === cat)
+const catalog = catalogData as EditorialCatalog
+const categories = categoryOrder.filter(c => catalog.articles.some(a => a.category === c))
+const byCategory = (cat: string) => catalog.articles.filter(a => a.category === cat)
 
 useSeoHead(getGuidesIndexSeo)
 </script>

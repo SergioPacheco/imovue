@@ -1,4 +1,3 @@
-import * as ExcelJS from 'exceljs'
 import type { Imovel } from '@/types'
 
 const SEP = ';'
@@ -134,6 +133,7 @@ export async function gerarXlsx(imoveis: Imovel[], uf: string, opts: XlsxOpts = 
     financiaveis: imoveis.filter((im) => im.financiamento === 'Sim').length,
   };
 
+  const ExcelJS = await import('exceljs')
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Imovue';
   const ws = wb.addWorksheet('Imoveis');

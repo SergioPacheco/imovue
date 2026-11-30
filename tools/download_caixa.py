@@ -6,6 +6,9 @@ Usa Playwright para contornar a proteção anti-bot (Radware CAPTCHA).
 from playwright.sync_api import sync_playwright
 import os
 import time
+import sys
+import tempfile
+from csv_to_json import parse_csv, promover_arquivos
 
 UFS = [
     "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA",
@@ -17,8 +20,7 @@ BASE_URL = "https://venda-imoveis.caixa.gov.br/listaweb/Lista_imoveis_{}.csv"
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "data", "listas")
 
 
-def run():
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+def download_collection(directory):
 
     print("📥 Download CSVs de imóveis da Caixa — Todos os estados")
     print("=" * 55)
@@ -45,7 +47,7 @@ def run():
 
         for uf in UFS:
             url = BASE_URL.format(uf)
-            dest = os.path.join(OUTPUT_DIR, f"Lista_imoveis_{uf}.csv")
+            dest = os.path.join(directory, f"Lista_imoveis_{uf}.csv")
             page = context.new_page()
 
             try:
@@ -73,11 +75,30 @@ def run():
         browser.close()
 
     print(f"\n✅ Concluído: {len(ok)}/{len(UFS)} estados baixados")
-    print(f"📁 Arquivos em: {os.path.abspath(OUTPUT_DIR)}/")
+    print(f"📁 Arquivos em: {os.path.abspath(directory)}/")
 
     if falhas:
-        print(f"⚠️  Não baixados: {', '.join(falhas)}")
+        raise RuntimeError(f"Coleta incompleta: {', '.join(falhas)}")
+
+
+def run():
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    try:
+        with tempfile.TemporaryDirectory(prefix='imovue-download-') as staging:
+            download_collection(staging)
+            pairs = []
+            for uf in UFS:
+                source = os.path.join(staging, f'Lista_imoveis_{uf}.csv')
+                if not os.path.isfile(source):
+                    raise RuntimeError(f'CSV ausente: {uf}')
+                parse_csv(source, uf)
+                pairs.append((source, os.path.join(OUTPUT_DIR, f'Lista_imoveis_{uf}.csv')))
+            promover_arquivos(pairs)
+        return 0
+    except Exception as error:
+        print(f'❌ Download rejeitado; coleta anterior preservada: {error}')
+        return 1
 
 
 if __name__ == "__main__":
-    run()
+    sys.exit(run())

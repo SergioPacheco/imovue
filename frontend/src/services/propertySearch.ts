@@ -49,7 +49,7 @@ export function sortProperties(properties: Imovel[], sort?: string): Imovel[] {
     if (key === 'precoVenda' && v <= 0) return null
     return v
   }
-  return [...properties].sort((a, b) => {
+  return properties.toSorted((a, b) => {
     const va = value(a), vb = value(b)
     if (va == null && vb != null) return 1
     if (vb == null && va != null) return -1
@@ -60,4 +60,18 @@ export function sortProperties(properties: Imovel[], sort?: string): Imovel[] {
 
 export function searchProperties(filters: FiltrosImovel, properties: Imovel[]): Imovel[] {
   return sortProperties(filterProperties(properties, filters), filters.sort)
+}
+
+/**
+ * Filtro de Score mínimo sobre notas já calculadas com a referência publicada
+ * (média da UF no mesmo dataset). Nunca recalcula a nota a partir do viewport
+ * ou do conjunto filtrado: recebe a função de nota pronta.
+ */
+export function filterByScoreMin(
+  properties: Imovel[],
+  scoreOf: (im: Imovel) => number,
+  min: number,
+): Imovel[] {
+  if (!Number.isFinite(min)) return properties
+  return properties.filter(im => scoreOf(im) >= min)
 }

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'fs'
 import { join, relative, resolve } from 'path'
 import { fileURLToPath } from 'url'
+import { isCrawlAllowed } from './robots-policy.mjs'
 
 const SCRIPT_DIR = resolve(fileURLToPath(new URL('.', import.meta.url)))
 const DIST_DIR = resolve(SCRIPT_DIR, '..', 'dist')
@@ -42,6 +43,15 @@ function main() {
   const totalFiles = allFilesIn(DIST_DIR).length
   const errors = []
   const warnings = []
+  const crawlerRules = readFileSync(join(DIST_DIR, 'robots.txt'), 'utf8')
+  for (const url of ['/mapa', '/mapa?uf=SC&cidade=Florianopolis', '/mapa?uf=SC&precoMax=300000&sort=precoVenda,asc']) {
+    if (!isCrawlAllowed(crawlerRules, url)) errors.push(`${url}: rastreamento bloqueado impede leitura de noindex`)
+  }
+  const mapHtml = existsSync(join(DIST_DIR, 'mapa.html')) ? readFileSync(join(DIST_DIR, 'mapa.html'), 'utf8') : ''
+  if (!/<meta[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(mapHtml)) errors.push('mapa: HTML não informa noindex')
+  for (const filename of readdirSync(DIST_DIR).filter(name => /^sitemap.*\.xml$/.test(name))) {
+    if (/<loc>[^<]*\/mapa(?:[?<]|$)/.test(readFileSync(join(DIST_DIR, filename), 'utf8'))) errors.push(`${filename}: mapa não deve aparecer no sitemap`)
+  }
   const indexable = []
   const seen = { title: new Map(), description: new Map(), canonical: new Map() }
 

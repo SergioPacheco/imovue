@@ -109,6 +109,7 @@ export function describeSearch(filters: FiltrosImovel, uf: string | null): strin
   if (filters.financiamento) parts.push(`Financiamento: ${filters.financiamento}`)
   if (typeof filters.ocupado === 'boolean') parts.push(filters.ocupado ? 'Somente ocupados confirmados' : 'Somente desocupados confirmados')
   if (filters.sort) parts.push(filters.sort === 'precoVenda,asc' ? 'Menor preço primeiro' : filters.sort === 'precoVenda,desc' ? 'Maior preço primeiro' : 'Maior desconto primeiro')
+  if (filters.scoreMin != null) parts.push(`Score mín: ${filters.scoreMin}`)
   return parts.length ? parts.join(' · ') : 'Nenhum filtro identificado'
 }
 
@@ -226,6 +227,12 @@ export function parseSmartSearch(text: string, cidadesDisponiveis: string[] = []
     if (value >= 0 && value <= 100) filtros.descontoMin = value
     else perguntas.push('O desconto deve estar entre 0% e 100%. Qual desconto mínimo deseja?')
   }
+  const score = t.match(/\bscore\s*(?:m[ií]n(?:imo)?|>=?)?\s*(\d+(?:[.,]\d+)?)/)
+  if (score) {
+    const value = Number(score[1].replace(',', '.'))
+    if (Number.isInteger(value) && value >= 0 && value <= 91) filtros.scoreMin = value
+    else perguntas.push('O score vai de 0 a 91 na escala publicada. Qual score mínimo deseja?')
+  }
   const bedrooms = t.match(new RegExp(`\\b(?:(ate|no maximo)\\s+)?${COUNTS}\\s*(?:quartos?|qtos?(?:\\(s\\))?|dormitorios?|dorm)\\b`))
   if (bedrooms) filtros[bedrooms[1] ? 'quartosMax' : 'quartosMin'] = NUMBER_WORDS[bedrooms[2]] ?? Number(bedrooms[2])
   const bedroomRange = t.match(new RegExp(`\\bentre\\s+${COUNTS}\\s+e\\s+${COUNTS}\\s+quartos?\\b`))
@@ -254,6 +261,7 @@ export function parseSmartSearch(text: string, cidadesDisponiveis: string[] = []
 
   if (/\b(?:remova|remover|retire|tirar|sem)\b.{0,25}\b(?:limite de preco|limite de valor|limite de investimento)\b/.test(t)) removerFiltros.push('precoMin', 'precoMax')
   if (/\b(?:remova|remover|retire|tirar|sem)\b.{0,20}\bdesconto minimo\b/.test(t)) removerFiltros.push('descontoMin')
+  if (/\b(?:remova|remover|retire|tirar|sem)\b.{0,20}\bscore\b/.test(t)) removerFiltros.push('scoreMin')
   const reset = /\b(?:limpar (?:a )?busca|limpar filtros|reiniciar|comecar de novo|zerar filtros)\b/.test(t)
   const recognized = !!uf || Object.keys(filtros).length > 0 || removerFiltros.length > 0 || perguntas.length > 0
   const intent = reset ? 'RESET_SEARCH' : removerFiltros.length || /\b(?:agora|somente|mostre|volte)\b/.test(t) ? 'REFINE_SEARCH' : recognized ? 'SEARCH_PROPERTY' : 'UNKNOWN'
@@ -261,7 +269,7 @@ export function parseSmartSearch(text: string, cidadesDisponiveis: string[] = []
 }
 
 const TEXT_FILTERS = ['cidade', 'bairro', 'tipoImovel', 'modalidade', 'financiamento'] as const
-const NUMBER_FILTERS = ['precoMin', 'precoMax', 'descontoMin', 'quartosMin', 'quartosMax', 'vagasMin'] as const
+const NUMBER_FILTERS = ['precoMin', 'precoMax', 'descontoMin', 'quartosMin', 'quartosMax', 'vagasMin', 'scoreMin'] as const
 const SORTS = ['', 'precoVenda,asc', 'precoVenda,desc', 'percentualDesconto,desc']
 
 /** Shared URL contract for the home, listing and chat result links. */
@@ -275,6 +283,7 @@ export function searchFromQuery(query: Record<string, unknown>): { uf: string | 
     if (typeof raw !== 'string' || !raw.trim()) continue
     const value = Number(raw)
     if (Number.isFinite(value) && value >= 0 && (key !== 'descontoMin' || value <= 100)
+      && (key !== 'scoreMin' || (Number.isInteger(value) && value <= 91))
       && (!['quartosMin', 'quartosMax', 'vagasMin'].includes(key) || Number.isInteger(value))) filtros[key] = value
   }
   if (query.ocupado === 'true' || query.ocupado === 'false') filtros.ocupado = query.ocupado === 'true'
@@ -291,4 +300,72 @@ export function searchToQuery(filters: FiltrosImovel, uf: string): Record<string
   }
   const clean = searchFromQuery(query)
   return Object.fromEntries(Object.entries({ ...clean.filtros, uf: clean.uf }).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]))
+}
+
+/** Etapa 0c · contrato de URL da exploração (lista/mapa). Etapa 0d: +preco-m2/concentracao. */
+export const EXPLORATION_MODES = ['oportunidades', 'descontos', 'preco-m2', 'concentracao'] as const
+export type ExplorationMode = (typeof EXPLORATION_MODES)[number]
+export const EXPLORATION_VIEWS = ['mapa', 'lista'] as const
+export type ExplorationView = (typeof EXPLORATION_VIEWS)[number]
+
+export interface ExplorationQuery {
+  uf: string | null
+  filtros: FiltrosImovel
+  /** Modo de exploração; padrão `oportunidades`. */
+  modo: ExplorationMode
+  /** Visualização; padrão `mapa`. */
+  view: ExplorationView
+  /** Referência pública do imóvel selecionado (nº), validada; câmera nunca vai para a URL. */
+  selecao: string | null
+}
+
+/**
+ * Filtros públicos validados (searchFromQuery) + modo/view/seleção.
+ * Câmera e seleção espacial ficam no estado de sessão (retorno), nunca na URL.
+ * Exemplos: `/mapa?uf=SC&cidade=Florianopolis`, `/mapa?uf=SC&scoreMin=80`,
+ * `/mapa?uf=SC&descontoMin=40`.
+ */
+export function parseExplorationQuery(query: Record<string, unknown>): ExplorationQuery {
+  const { uf, filtros } = searchFromQuery(query)
+  const modo: ExplorationMode = typeof query.modo === 'string'
+    && (EXPLORATION_MODES as readonly string[]).includes(query.modo) ? query.modo as ExplorationMode : 'oportunidades'
+  const view: ExplorationView = typeof query.view === 'string'
+    && (EXPLORATION_VIEWS as readonly string[]).includes(query.view) ? query.view as ExplorationView : 'mapa'
+  const rawSelecao = typeof query.selecao === 'string' ? query.selecao.trim() : ''
+  const selecao = /^[A-Za-z0-9-]{1,32}$/.test(rawSelecao) ? rawSelecao : null
+  return { uf, filtros, modo, view, selecao }
+}
+
+export function buildExplorationQuery(state: { uf: string; filtros: FiltrosImovel; modo: ExplorationMode; view: ExplorationView; selecao?: string | null }): Record<string, string> {
+  const query = searchToQuery(state.filtros, state.uf)
+  if (state.modo !== 'oportunidades') query.modo = state.modo
+  if (state.view !== 'mapa') query.view = state.view
+  if (state.selecao && /^[A-Za-z0-9-]{1,32}$/.test(state.selecao)) query.selecao = state.selecao
+  return query
+}
+
+const CMP_ENTRY = /^([A-Z]{2}):([A-Za-z0-9-]{1,32})$/
+
+/** Etapa 4 · PR 18. Seleção de comparação pela URL (referências públicas validadas). */
+export function parseCompareQuery(query: Record<string, unknown>): { numero: string; uf: string }[] {
+  const raw = typeof query.cmp === 'string' ? query.cmp : ''
+  if (!raw.trim()) return []
+  const seen = new Set<string>()
+  const out: { numero: string; uf: string }[] = []
+  for (const part of raw.split(',')) {
+    const m = CMP_ENTRY.exec(part.trim())
+    if (!m || seen.has(m[2]) || out.length >= 3) continue
+    seen.add(m[2])
+    out.push({ uf: m[1], numero: m[2] })
+  }
+  return out
+}
+
+export function buildCompareQuery(items: { numero: string; uf: string }[]): Record<string, string> {
+  const clean = items
+    .filter(i => /^[A-Z]{2}$/.test(i.uf) && /^[A-Za-z0-9-]{1,32}$/.test(i.numero))
+    .filter((i, idx, arr) => arr.findIndex(o => o.numero === i.numero) === idx)
+    .slice(0, 3)
+  if (!clean.length) return {}
+  return { cmp: clean.map(i => `${i.uf}:${i.numero}`).join(',') }
 }

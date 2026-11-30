@@ -61,7 +61,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add frontend/public/data/${{ matrix.uf }}.json tools/.geocode_cache_${{ matrix.uf }}.json
+          # `geocode.py` atualiza o resumo nacional junto ao dataset; o rebase
+          # com retry abaixo resolve a concorrência dos 27 pushes simultâneos.
+          git add frontend/public/data/${{ matrix.uf }}.json frontend/public/data/resumo-brasil.json tools/.geocode_cache_${{ matrix.uf }}.json
           git diff --staged --quiet && echo "Sem mudanças em ${{ matrix.uf }}." && exit 0
           git commit -m "chore(geo): geocodificar ${{ matrix.uf }} $(date +%Y-%m-%d)"
           # Cada job toca arquivos próprios; rebase com retry resolve a

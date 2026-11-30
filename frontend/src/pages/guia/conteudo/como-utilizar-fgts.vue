@@ -6,7 +6,7 @@
       <li>Não possuir outro financiamento ativo no SFH</li>
       <li>Não ser proprietário de imóvel residencial na mesma cidade</li>
       <li>Imóvel deve ser residencial e urbano</li>
-      <li>Valor do imóvel dentro do limite do SFH (atualmente R$ 1,5 milhão)</li>
+      <li>Valor do imóvel dentro do limite do SFH (verifique o teto vigente na Caixa — regras e valores mudam)</li>
     </ul>
 
     <h2>Quando pode usar em imóveis da Caixa</h2>

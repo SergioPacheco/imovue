@@ -8,7 +8,7 @@
     <div class="relative z-10" :class="variant === 'compact' ? 'flex flex-col items-center gap-4 text-center' : 'flex flex-col sm:flex-row items-center gap-5 sm:gap-8'">
       <!-- Ícone/badge lateral -->
       <div class="banner-icon-box">
-        <span class="text-3xl">🎓</span>
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4 10 4.5L12 13 2 8.5 12 4Z"/><path d="M6.5 10.8V15c0 1.5 2.5 3 5.5 3s5.5-1.5 5.5-3v-4.2M22 8.5V14"/></svg>
         <div class="icon-ring"></div>
       </div>
 

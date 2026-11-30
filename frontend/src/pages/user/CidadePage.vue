@@ -11,7 +11,7 @@
 
     <div v-else-if="!cidadeNome">
       <div class="text-center py-20">
-        <div class="text-5xl mb-4">🔍</div>
+        <div class="empty-icon"><AppIcon name="search" class="w-6 h-6" /></div>
         <h3 class="text-lg font-semibold text-gray-700">Cidade não encontrada</h3>
         <router-link :to="`/estado/${uf}`" class="btn-primary mt-4 inline-block">Voltar para {{ nomeEstado }}</router-link>
       </div>
@@ -19,7 +19,7 @@
 
     <div v-else>
       <!-- Breadcrumb -->
-      <nav class="bg-white border-b border-gray-200" aria-label="Breadcrumb">
+      <nav class="bg-surface border-b border-gray-200" aria-label="Breadcrumb">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <ol class="flex items-center gap-2 text-sm text-gray-400">
             <li><router-link to="/" class="hover:text-brand-500">Início</router-link></li>
@@ -48,19 +48,19 @@
       <!-- Stats Cards -->
       <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10 mb-8">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div class="bg-white rounded-xl border border-gray-200 p-4 text-center shadow-sm">
+          <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
             <div class="text-2xl font-bold text-brand-600">{{ imoveisCidade.length }}</div>
             <div class="text-xs text-gray-500">imóveis</div>
           </div>
-          <div class="bg-white rounded-xl border border-gray-200 p-4 text-center shadow-sm">
-            <div class="text-2xl font-bold text-green-600">{{ maiorDesconto }}%</div>
+          <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
+            <div class="text-2xl font-bold text-green-700">{{ maiorDesconto }}%</div>
             <div class="text-xs text-gray-500">maior desconto</div>
           </div>
-          <div class="bg-white rounded-xl border border-gray-200 p-4 text-center shadow-sm">
+          <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
             <div class="text-2xl font-bold text-gray-900">{{ bairros.length }}</div>
             <div class="text-xs text-gray-500">bairros</div>
           </div>
-          <div class="bg-white rounded-xl border border-gray-200 p-4 text-center shadow-sm">
+          <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
             <div class="text-2xl font-bold text-orange-600">{{ financiaveis }}</div>
             <div class="text-xs text-gray-500">financiáveis</div>
           </div>
@@ -87,10 +87,10 @@
         <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <router-link v-for="im in topImoveis" :key="im.numeroImovel"
              :to="`/imovel/${im.numeroImovel}`"
-             class="bg-white border border-gray-200 rounded-xl p-4 hover:border-brand-300 hover:shadow-md transition-all group">
+             class="bg-surface border border-gray-200 rounded-xl p-4 hover:border-brand-300 hover:shadow-md transition-all group">
             <div class="flex justify-between items-start mb-2">
               <span class="text-xs font-medium text-brand-600 bg-brand-50 px-2 py-0.5 rounded">{{ im.tipoImovel || 'Imóvel' }}</span>
-              <span v-if="im.percentualDesconto" class="text-xs font-bold text-green-600">-{{ Math.round(im.percentualDesconto) }}%</span>
+              <span v-if="im.percentualDesconto" class="text-xs font-bold text-green-700">-{{ Math.round(im.percentualDesconto) }}%</span>
             </div>
             <div class="text-sm font-semibold text-gray-900 group-hover:text-brand-600">{{ im.bairro }}</div>
             <div class="text-xs text-gray-500 mt-1 truncate">{{ im.endereco }}</div>
@@ -111,9 +111,14 @@
         <div class="bg-brand-50 rounded-xl p-6 text-center">
           <h2 class="text-lg font-bold text-brand-900">Ver todos os imóveis em {{ cidadeNome }}</h2>
           <p class="text-sm text-brand-700 mt-1">Use filtros avançados de preço, desconto, tipo e mais.</p>
-          <router-link :to="`/imoveis?uf=${ufUpper}&cidade=${encodeURIComponent(cidadeNome)}`" class="btn-primary mt-4 inline-block">
-            Ver {{ imoveisCidade.length }} imóveis →
-          </router-link>
+          <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <router-link :to="`/mapa?uf=${ufUpper}&cidade=${encodeURIComponent(cidadeNome)}`" class="btn-primary inline-block">
+              Explorar no mapa
+            </router-link>
+            <router-link :to="`/imoveis?uf=${ufUpper}&cidade=${encodeURIComponent(cidadeNome)}`" class="inline-block text-sm font-semibold text-brand-700 hover:text-brand-600 px-4 py-2">
+              Ver {{ imoveisCidade.length }} imóveis →
+            </router-link>
+          </div>
         </div>
       </section>
 
@@ -147,6 +152,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useSeoHead, getCidadeSeo } from '@/composables/useSeoHead'
 import { dataService } from '@/services/dataService'
 import { UF_NOMES } from '@/constants/uf'
+import AppIcon from '@/components/AppIcon.vue'
 import type { Imovel } from '@/types'
 
 const route = useRoute()

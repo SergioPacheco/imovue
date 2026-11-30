@@ -8,6 +8,12 @@ export interface Article {
   author: string
   related?: string[]  // slugs de artigos relacionados
   faq?: { question: string; answer: string }[]
+  // Etapa 3: opcionais durante a transição (obrigatórios em artigos revisados/Markdown).
+  tags?: string[]
+  sourceUrls?: string[]
+  relatedTools?: string[]  // rotas publicadas (/ferramentas/*, /mapa, /imoveis…)
+  reviewedAt?: string
+  reviewer?: string
 }
 
 export const articles: Article[] = [
@@ -60,6 +66,7 @@ export const articles: Article[] = [
     dateModified: '2026-06-23',
     author: 'Equipe Imovue',
     related: ['como-analisar-edital', 'como-consultar-matricula', 'custo-total-compra'],
+    relatedTools: ['/ferramentas/custo-total'],
   },
   {
     slug: 'vale-a-pena-comprar-imovel-caixa',
@@ -70,6 +77,7 @@ export const articles: Article[] = [
     dateModified: '2026-06-23',
     author: 'Equipe Imovue',
     related: ['quando-desconto-50-nao-compensa', 'como-avaliar-liquidez-imovel', 'custo-total-compra'],
+    relatedTools: ['/ferramentas/viabilidade'],
     faq: [
       { question: 'Imóvel da Caixa sempre é mais barato que o mercado?', answer: 'Nem sempre. O desconto é sobre a avaliação da Caixa, que pode estar desatualizada. Compare sempre com o preço real de mercado na região.' },
       { question: 'Preciso ter todo o dinheiro à vista?', answer: 'Não necessariamente. Alguns imóveis aceitam financiamento e FGTS. Mas a maioria exige pagamento à vista ou parcelamento direto com a Caixa.' },
@@ -132,6 +140,8 @@ export const articles: Article[] = [
     dateModified: '2026-06-23',
     author: 'Equipe Imovue',
     related: ['como-funciona-financiamento', 'custo-total-compra'],
+    relatedTools: ['/ferramentas/financiamento'],
+    sourceUrls: ['https://www.caixa.gov.br/beneficios-trabalhador/fgts/', 'https://www.gov.br/trabalho-e-emprego/pt-br'],
   },
   {
     slug: 'como-calcular-itbi-escritura-registro',
@@ -142,6 +152,7 @@ export const articles: Article[] = [
     dateModified: '2026-06-23',
     author: 'Equipe Imovue',
     related: ['custo-total-compra', 'debitos-condominio-iptu'],
+    relatedTools: ['/ferramentas/custo-total'],
   },
   {
     slug: 'custo-total-compra',
@@ -152,6 +163,7 @@ export const articles: Article[] = [
     dateModified: '2026-06-23',
     author: 'Equipe Imovue',
     related: ['como-calcular-itbi-escritura-registro', 'debitos-condominio-iptu', 'quando-desconto-50-nao-compensa'],
+    relatedTools: ['/ferramentas/custo-total'],
   },
   {
     slug: 'debitos-condominio-iptu',

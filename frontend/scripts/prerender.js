@@ -1,6 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
-import { runInNewContext } from 'vm'
 import { fileURLToPath } from 'url'
 import {
   SITE_NAME,
@@ -18,6 +17,7 @@ import {
   getInstitutionalSeo,
   getListagemSeo,
   getNotFoundSeo,
+  getToolSeo,
   slugify,
 } from '../src/seo/seo.js'
 import { isFullPrerenderMode, propertyPrerenderSummary, selectPrerenderProperties } from './property-prerender-policy.js'
@@ -48,10 +48,36 @@ function formatDate(value) {
 }
 
 function loadArticles() {
-  const source = readFileSync(resolve(SOURCE_DIR, 'data/articles.ts'), 'utf8')
-  const match = source.match(/export const articles:\s*Article\[\]\s*=\s*(\[[\s\S]*?\])\s*\n\n\/\/ Ordem/)
-  if (!match) throw new Error('Não foi possível ler os metadados dos guias.')
-  return runInNewContext(`(${match[1]})`)
+  // Etapa 3: fonte única validada (gerada no prebuild). Sem regex no .ts aqui.
+  const file = resolve(FRONTEND_DIR, 'src/generated/editorial-catalog.json')
+  if (!existsSync(file)) throw new Error('Catálogo editorial ausente. Rode `npm run editorial:build`.')
+  return JSON.parse(readFileSync(file, 'utf8')).articles
+}
+
+/** Representação estática dos blocos regionais (dados da coleta; app monta o componente vivo). */
+function renderRegionStatic(uf, block, catalog) {
+  const state = catalog.states.find(item => item.uf === uf)
+  if (!state) return ''
+  if (block === 'cities') {
+    const top = state.cities.filter(city => city.items.length >= 3).slice(0, 8)
+    return `<h2>Onde estão os imóveis</h2>`
+      + (top.length
+        ? `<ol>${top.map(city => `<li><strong>${escapeHtml(city.city)}</strong> — ${formatNumber(city.items.length)} imóveis (<a href="/estado/${uf.toLowerCase()}/${city.slug}">ver cidade</a>)</li>`).join('')}</ol>`
+        : `<p>Sem cidades com oferta mínima no momento.</p>`)
+  }
+  return `<h2>Panorama: ${escapeHtml(state.name)}</h2>`
+    + `<p>${escapeHtml(state.name)} tem <strong>${formatNumber(state.stats.total)} imóveis</strong> da Caixa no catálogo atual.</p>`
+    + `<table><thead><tr><th>Indicador</th><th>Valor</th></tr></thead><tbody>`
+    + `<tr><td>Total de imóveis</td><td>${formatNumber(state.stats.total)}</td></tr>`
+    + `<tr><td>Preço médio</td><td>${formatCurrency(state.stats.averagePrice)}</td></tr>`
+    + `<tr><td>Maior desconto</td><td>${formatPercent(state.stats.maxDiscount) || 'não informado'}</td></tr>`
+    + `</tbody></table>`
+    + `<p><a href="/mapa?uf=${uf}">Explorar ${escapeHtml(uf)} no mapa</a> · <a href="/estado/${uf.toLowerCase()}">Página de ${escapeHtml(state.name)}</a></p>`
+}
+
+function hydrateRegionPlaceholders(html, catalog) {
+  return html.replace(/<div class="md-region" data-uf="([A-Z]{2})" data-block="(panorama|cities)"><\/div>/g,
+    (_, uf, block) => renderRegionStatic(uf, block, catalog))
 }
 
 function validDiscount(value) {
@@ -244,13 +270,17 @@ function renderGuidesIndexBody(articles) {
 }
 
 function renderGuideBody(article, catalog) {
+  const body = article.content?.kind === 'markdown'
+    ? hydrateRegionPlaceholders(article.content.html, catalog)
+    : staticGuideContent(article, catalog)
   return `<main class="seo-static-page">
     <nav aria-label="Breadcrumb"><a href="/">Início</a> / <a href="/guias">Guias</a> / <span>${escapeHtml(article.category)}</span></nav>
     <h1>${escapeHtml(article.title)}</h1>
     <p>${escapeHtml(article.description)}</p>
     <p>Por ${escapeHtml(article.author)} · Atualizado em ${formatDate(article.dateModified)}</p>
-    <article>${staticGuideContent(article, catalog)}</article>
+    <article>${body}</article>
     ${article.faq?.length ? `<section><h2>Perguntas frequentes</h2><dl>${article.faq.map(item => `<div><dt>${escapeHtml(item.question)}</dt><dd>${escapeHtml(item.answer)}</dd></div>`).join('')}</dl></section>` : ''}
+    ${article.sourceUrls?.length ? `<p>Fontes: ${article.sourceUrls.map(url => `<a href="${escapeHtml(url)}">${escapeHtml(url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</a>`).join(' · ')}</p>` : ''}
     <p><a href="/guias">Ver todos os guias</a></p>
   </main>`
 }
@@ -317,6 +347,36 @@ function writePage(path, seo, body) {
   writeFileSync(target, renderPage(seo, body))
 }
 
+function renderToolBody(path) {
+  const bodies = {
+    '/ferramentas': `<h1>Ferramentas</h1>
+    <p>Simulações educativas sobre imóveis da CAIXA, sem login: financiamento SAC/PRICE e custo total de aquisição.</p>
+    <ul><li><a href="/ferramentas/financiamento">Simulador de financiamento</a> — parcela base, comparativo e tabela de amortização.</li>
+    <li><a href="/ferramentas/custo-total">Custo total de aquisição</a> — preço + despesas por estado de conhecimento.</li></ul>
+    <p>Resultados não são proposta bancária nem recomendação de investimento. <a href="/metodologia">Metodologia</a> · <a href="/guias">Guias</a></p>`,
+    '/ferramentas/financiamento': `<h1>Simulador de financiamento SAC e PRICE</h1>
+    <p>Compare os sistemas SAC e PRICE com taxa fixa informada por você: parcela base (amortização + juros), juros totais e tabela de amortização, sem login.</p>
+    <h2>Como funciona</h2>
+    <ul><li>Informe preço, entrada, taxa (efetiva mensal, efetiva anual ou nominal anual), prazo e sistema.</li>
+    <li>Abra pelo detalhe do imóvel para pré-preencher o preço anunciado.</li></ul>
+    <h2>Limites do cálculo</h2>
+    <p>A parcela base exclui seguros, tarifas, correção monetária, elegibilidade bancária e CET. Não é proposta da Caixa. <a href="/guias/como-funciona-financiamento">Guia de financiamento</a></p>`,
+    '/ferramentas/custo-total': `<h1>Custo total de aquisição do imóvel</h1>
+    <p>Some o preço efetivo de compra às despesas (ITBI, cartório, débitos, reforma) por estado: confirmado, estimado, desconhecido ou não aplicável.</p>
+    <h2>Como funciona</h2>
+    <ul><li>Desconhecidos nunca são zerados: o subtotal indica o que falta apurar.</li>
+    <li>ITBI e cartório começam como hipóteses editáveis — informe os valores reais do seu município.</li></ul>
+    <p><a href="/guias/como-calcular-itbi-escritura-registro">Guia de ITBI e cartório</a> · <a href="/ferramentas/financiamento">Simulador de financiamento</a></p>`,
+    '/ferramentas/viabilidade': `<h1>Viabilidade de revenda do imóvel</h1>
+    <p>Avalie a revenda à vista ou financiada: lucro e caixa reconciliados, ROI no período, necessidade máxima de caixa, ponto de equilíbrio e três cenários (otimista, base, pessimista).</p>
+    <h2>Como funciona</h2>
+    <ul><li>Informe compra, despesas, financiamento, revenda e imposto (ou marque-o como desconhecido para resultado parcial).</li>
+    <li>Compare cenários com diferenças explícitas de premissas; exporte o estudo em JSON versionado.</li></ul>
+    <p>TIR mensal/anualizada sem substituir custo de oportunidade; sem cálculo tributário definitivo. <a href="/ferramentas/custo-total">Custo total</a> · <a href="/ferramentas/financiamento">Financiamento</a></p>`,
+  }
+  return `<main class="seo-static-page">${bodies[path] || ''}</main>`
+}
+
 function main() {
   const catalog = loadCatalog()
   const articles = loadArticles()
@@ -352,9 +412,14 @@ function main() {
     writePage(path, getInstitutionalSeo(path), renderInstitutionalBody(path))
   }
 
+  for (const path of ['/ferramentas', '/ferramentas/financiamento', '/ferramentas/custo-total', '/ferramentas/viabilidade']) {
+    writePage(path, getToolSeo(path), renderToolBody(path))
+  }
+
   for (const [path, title, description] of [
-    ['/dashboard', 'Radar de Oportunidades', 'Radar de imóveis da CAIXA com score de oportunidade.'],
+    ['/dashboard', 'Radar de Oportunidades', 'Radar de imóveis da Caixa com score de oportunidade.'],
     ['/mapa', 'Mapa de Imóveis', 'Visualize imóveis da CAIXA no mapa interativo.'],
+    ['/comparar', 'Comparar Imóveis', 'Compare 2 ou 3 imóveis da CAIXA lado a lado.'],
     ['/favoritos', 'Favoritos', 'Seus imóveis favoritos salvos localmente.'],
   ]) {
     const seo = getNotFoundSeo(path)

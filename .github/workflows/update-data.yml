@@ -22,10 +22,12 @@ jobs:
           playwright install chromium --with-deps
 
       - name: Baixar CSVs da Caixa
+        # Sem continue-on-error: falha de download interrompe o job e o último
+        # dataset aceito é preservado. `csv_to_json.py` também bloqueia a
+        # promoção se alguma UF estiver ausente na mesma coleta (Etapa 0 · PR 4).
         run: python tools/download_caixa.py
-        continue-on-error: true
 
-      - name: Gerar JSONs
+      - name: Gerar JSONs (staging + promoção validada)
         run: python tools/csv_to_json.py
 
       - name: Validar dados
@@ -38,6 +40,7 @@ jobs:
           # Os CSVs brutos em data/listas/ são ignorados de propósito.
           # Só os JSONs entram aqui; a geocodificação roda desacoplada
           # em geocode.yml (1 job por UF) e commita lat/lng depois.
-          git add frontend/public/data/
+          # data/history/ entra junto: mesma coleta, mesmo commit.
+          git add frontend/public/data/ data/history/
           git diff --staged --quiet || git commit -m "chore(data): atualizar imóveis $(date +%Y-%m-%d)"
           git push

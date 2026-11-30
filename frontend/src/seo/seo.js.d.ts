@@ -42,3 +42,4 @@ export function getGuideSeo(article: any): SeoData
 export function getGuidesIndexSeo(): SeoData
 export function getInstitutionalSeo(path: string): SeoData
 export function getNotFoundSeo(path?: string): SeoData
+export function getToolSeo(path: string): SeoData

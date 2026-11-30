@@ -11,7 +11,7 @@
 
     <div v-else>
       <!-- Breadcrumb -->
-      <nav class="bg-white border-b border-gray-200" aria-label="Breadcrumb">
+      <nav class="bg-surface border-b border-gray-200" aria-label="Breadcrumb">
         <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <ol class="flex items-center gap-2 text-sm text-gray-400">
             <li><router-link to="/" class="hover:text-brand-500">Início</router-link></li>
@@ -37,19 +37,19 @@
       <!-- Stats Cards -->
       <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10 mb-8">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div class="bg-white rounded-xl border border-gray-200 p-4 text-center shadow-sm">
+          <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
             <div class="text-2xl font-bold text-brand-600">{{ stats.total.toLocaleString('pt-BR') }}</div>
             <div class="text-xs text-gray-500">imóveis</div>
           </div>
-          <div class="bg-white rounded-xl border border-gray-200 p-4 text-center shadow-sm">
-            <div class="text-2xl font-bold text-green-600">{{ stats.maiorDesconto }}%</div>
+          <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
+            <div class="text-2xl font-bold text-green-700">{{ stats.maiorDesconto }}%</div>
             <div class="text-xs text-gray-500">maior desconto</div>
           </div>
-          <div class="bg-white rounded-xl border border-gray-200 p-4 text-center shadow-sm">
+          <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
             <div class="text-2xl font-bold text-gray-900">{{ stats.financiaveis }}</div>
             <div class="text-xs text-gray-500">financiáveis</div>
           </div>
-          <div class="bg-white rounded-xl border border-gray-200 p-4 text-center shadow-sm">
+          <div class="bg-surface rounded-xl border border-gray-200 p-4 text-center shadow-sm">
             <div class="text-2xl font-bold text-orange-600">{{ stats.descontoMedio }}%</div>
             <div class="text-xs text-gray-500">desconto médio</div>
           </div>
@@ -61,10 +61,10 @@
         <router-link :to="`/baixar-planilha?uf=${ufUpper}`"
           class="flex items-center justify-between gap-4 bg-gradient-to-r from-brand-600 to-brand-800 text-white rounded-xl px-5 py-4 hover:shadow-md transition-shadow">
           <div>
-            <div class="font-bold">📥 Baixar planilha completa de {{ nomeEstado }} (grátis)</div>
+            <div class="font-bold">Baixar planilha completa de {{ nomeEstado }} (grátis)</div>
             <div class="text-sm text-blue-100">Todos os {{ stats.total.toLocaleString('pt-BR') }} imóveis em CSV — informe só seu e-mail</div>
           </div>
-          <span class="shrink-0 bg-white text-brand-700 text-sm font-bold px-4 py-2 rounded-lg">Baixar</span>
+          <span class="shrink-0 bg-surface text-brand-700 text-sm font-bold px-4 py-2 rounded-lg">Baixar</span>
         </router-link>
       </section>
 
@@ -76,7 +76,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           <router-link v-for="c in cidadesComContagem" :key="c.nome"
              :to="`/estado/${uf}/${c.slug}`"
-             class="bg-white border border-gray-200 rounded-lg p-3 hover:border-brand-300 hover:shadow-sm transition-all group">
+             class="bg-surface border border-gray-200 rounded-lg p-3 hover:border-brand-300 hover:shadow-sm transition-all group">
             <div class="font-medium text-gray-900 group-hover:text-brand-600 text-sm">{{ c.nome }}</div>
             <div class="text-xs text-gray-400">{{ c.count }} imóveis</div>
           </router-link>
@@ -100,9 +100,14 @@
         <div class="bg-brand-50 rounded-xl p-6 text-center">
           <h2 class="text-lg font-bold text-brand-900">Explorar todos os imóveis</h2>
           <p class="text-sm text-brand-700 mt-1">Use os filtros avançados para encontrar a oportunidade ideal.</p>
-          <router-link :to="`/imoveis?uf=${ufUpper}`" class="btn-primary mt-4 inline-block">
-            Ver {{ stats.total.toLocaleString('pt-BR') }} imóveis em {{ ufUpper }} →
-          </router-link>
+          <div class="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+            <router-link :to="`/mapa?uf=${ufUpper}`" class="btn-primary inline-block">
+              Explorar no mapa
+            </router-link>
+            <router-link :to="`/imoveis?uf=${ufUpper}`" class="inline-block text-sm font-semibold text-brand-700 hover:text-brand-600 px-4 py-2">
+              Ver {{ stats.total.toLocaleString('pt-BR') }} imóveis em {{ ufUpper }} →
+            </router-link>
+          </div>
         </div>
       </section>
 
@@ -118,7 +123,7 @@
           </p>
           <p>
             Entre as modalidades disponíveis estão Venda Direta Online, Venda Online (Licitação) e Licitação Aberta.
-            <span v-if="stats.financiaveis > 0">{{ stats.financiaveis }} imóveis aceitam financiamento pela CAIXA, incluindo uso de FGTS quando aplicável.</span>
+            <span v-if="stats.financiaveis > 0">{{ stats.financiaveis }} imóveis aceitam financiamento pela CAIXA. O uso de FGTS não é confirmado nos dados — verifique as condições no edital de cada imóvel.</span>
           </p>
           <p>
             Os dados são atualizados semanalmente a partir das listas oficiais da CAIXA. Para mais informações sobre como funciona

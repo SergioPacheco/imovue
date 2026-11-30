@@ -23,7 +23,21 @@ __pycache__/
 .env.*
 !.env.example
 
-# Cache
+# Cache (o staging de publicação é descartável; os caches de geocodificação
+# tools/.geocode_cache*.json são versionados de propósito)
+frontend/public/data/.staging/
 
 # Dados brutos (baixados pelo CI)
 data/listas/
+
+# Documentação interna (processo/planejamento — não publicar no repositório)
+docs/ANALYTICS.md
+docs/BUSCA_INTELIGENTE.md
+docs/CI_DEPLOY.md
+docs/CONTEUDO.md
+docs/DADOS.md
+docs/FINANCEIRO.md
+docs/PROPOSTA_REFATORACAO_IMOVUE.md
+docs/SEO.md
+docs/SOCIAL_IMAGES.md
+docs/SOCIAL_PUBLISHER.md

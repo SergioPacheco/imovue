@@ -8,7 +8,7 @@
           Imóveis com desconto chamam atenção, mas o comprador precisa saber analisar edital, ocupação, débitos, financiamento, comissão, prazos e documentação.
         </p>
         <a v-if="AFFILIATE_CONFIG.courseUrl" :href="AFFILIATE_CONFIG.courseUrl" target="_blank" rel="nofollow sponsored noopener"
-          class="mt-8 inline-block bg-white text-brand-700 font-bold px-8 py-3.5 rounded-xl hover:shadow-lg hover:-translate-y-0.5 transition-all">
+          class="mt-8 inline-block bg-surface text-brand-700 font-bold px-8 py-3.5 rounded-xl hover:shadow-lg hover:-translate-y-0.5 transition-all">
           Ver curso recomendado
         </a>
       </div>
@@ -28,13 +28,13 @@
         <h2 class="text-2xl font-bold text-gray-900 mb-8">Principais riscos</h2>
         <div class="space-y-6">
           <router-link v-for="risco in riscos" :key="risco.titulo" :to="risco.link"
-            class="block bg-white rounded-xl p-5 border border-gray-200 hover:border-brand-200 hover:shadow-sm transition-all no-underline">
+            class="block bg-surface rounded-xl p-5 border border-gray-200 hover:border-brand-200 hover:shadow-sm transition-all no-underline">
             <div class="flex items-start gap-3">
-              <span class="text-2xl shrink-0">⚠️</span>
+              <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><AppIcon name="alert" class="w-5 h-5" /></span>
               <div>
                 <h3 class="font-bold text-gray-900">{{ risco.titulo }}</h3>
                 <p class="text-sm text-gray-600 mt-1 leading-relaxed">{{ risco.descricao }}</p>
-                <p class="text-xs text-brand-600 mt-2 font-medium">💡 {{ risco.dica }}</p>
+                <p class="text-xs text-brand-600 mt-2 font-medium">{{ risco.dica }}</p>
               </div>
             </div>
           </router-link>
@@ -71,7 +71,7 @@
     <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div class="text-xs text-gray-400 space-y-3">
         <p>O IMOVUE é uma plataforma independente de organização e visualização de informações. Não somos a Caixa, não representamos leiloeiros e não garantimos resultado financeiro. As compras devem ser feitas nos canais oficiais indicados no edital ou na página responsável pela venda.</p>
-        <p>{{ AFFILIATE_CONFIG.disclosure }}</p>
+        <p v-if="AFFILIATE_CONFIG.courseUrl">{{ AFFILIATE_CONFIG.disclosure }}</p>
       </div>
     </section>
   </div>
@@ -80,6 +80,7 @@
 <script setup lang="ts">
 import { AFFILIATE_CONFIG } from '@/config/affiliate'
 import { useHead } from '@/composables/useHead'
+import AppIcon from '@/components/AppIcon.vue'
 
 useHead('Aprenda sobre Leilão de Imóveis', 'Guia completo sobre riscos em leilão de imóveis da Caixa: imóvel ocupado, débitos, edital, financiamento, ITBI e custos de cartório.')
 

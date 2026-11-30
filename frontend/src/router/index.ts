@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { trackEvent } from '@/services/analytics'
+import { trackEvent, sanitizePagePath, sanitizePageLocation } from '@/services/analytics'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -10,10 +10,18 @@ const router = createRouter({
     { path: '/imoveis', component: () => import('@/pages/user/ListagemPage.vue') },
     { path: '/imovel/:numero', component: () => import('@/pages/user/DetalhePage.vue'), props: true },
     { path: '/mapa', component: () => import('@/pages/user/MapaPage.vue'), meta: { noindex: true, noAds: true } },
+    { path: '/comparar', component: () => import('@/pages/user/ComparacaoPage.vue'), meta: { noindex: true, noAds: true } },
     { path: '/dashboard', component: () => import('@/pages/user/DashboardPage.vue'), meta: { noindex: true } },
     { path: '/favoritos', component: () => import('@/pages/user/FavoritosPage.vue'), meta: { noindex: true, noAds: true } },
 
     { path: '/baixar-planilha', component: () => import('@/pages/user/BaixarPlanilhaPage.vue'), meta: { noindex: true, noAds: true } },
+
+    // Ferramentas (Etapa 1): URLs públicas levam só caminho + referência do imóvel/UF.
+    { path: '/ferramentas', component: () => import('@/pages/tools/FerramentasPage.vue') },
+    { path: '/ferramentas/financiamento', component: () => import('@/pages/tools/FinancingPage.vue') },
+    { path: '/ferramentas/custo-total', component: () => import('@/pages/tools/TotalCostPage.vue') },
+    { path: '/ferramentas/viabilidade', component: () => import('@/pages/tools/ViabilityPage.vue') },
+    { path: '/ferramentas/lance-maximo', redirect: to => ({ path: '/ferramentas/viabilidade', query: { ...to.query, modo: 'lance' } }) },
 
     // SEO: Estado e Cidade
     { path: '/estado/:uf', component: () => import('@/pages/user/EstadoPage.vue'), props: true },
@@ -63,11 +71,12 @@ router.afterEach((to, from) => {
     return
   }
   window.setTimeout(() => {
+    // Apenas caminho e origem+caminho: query/fragmento de cenário nunca entra na telemetria.
     trackEvent('imovue_virtual_page_view', {
-      page_path: to.fullPath,
-      page_location: `${window.location.origin}${to.fullPath}`,
+      page_path: sanitizePagePath(to.fullPath),
+      page_location: sanitizePageLocation(`${window.location.origin}${to.fullPath}`),
       page_title: document.title,
-      page_referrer: `${window.location.origin}${from.fullPath}`,
+      page_referrer: sanitizePageLocation(`${window.location.origin}${from.fullPath}`),
     })
   }, 0)
 })

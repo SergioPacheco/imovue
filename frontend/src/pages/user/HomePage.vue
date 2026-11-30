@@ -1,18 +1,23 @@
 <template>
   <div>
     <!-- Hero -->
-    <section class="relative bg-brand-900 text-white">
+    <section class="scheme-light relative text-white overflow-hidden">
       <picture>
         <source srcset="/hero.webp" type="image/webp" />
         <img src="/hero.jpg" alt="" class="absolute inset-0 w-full h-full object-cover" />
       </picture>
-      <div class="absolute inset-0 bg-gradient-to-br from-brand-900/85 via-brand-800/75 to-brand-700/70"></div>
-      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28 text-center">
-        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight">
-          Encontre imóveis da CAIXA<br class="hidden sm:block" /> com <span class="text-blue-300">grandes descontos</span>
+      <div class="absolute inset-0 bg-[#071426]/80"></div>
+      <div class="absolute inset-0 hero-gradient opacity-90"></div>
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 sm:pt-24 sm:pb-16 text-center">
+        <p class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-300 bg-white/10 border border-white/15 rounded-full px-4 py-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          Dados públicos da CAIXA · atualizado semanalmente
+        </p>
+        <h1 class="mt-5 text-4xl sm:text-6xl font-extrabold tracking-tight text-balance">
+          Imóveis da CAIXA com<br class="hidden sm:block" /> até {{ maiorDesconto }}% de desconto
         </h1>
-        <p class="mt-4 text-lg text-blue-200 max-w-2xl mx-auto">
-          Catálogo atualizado de imóveis da CAIXA. Selecione um estado para explorar oportunidades.
+        <p class="mt-4 text-base sm:text-lg text-slate-300 max-w-2xl mx-auto">
+          Explore pelo mapa, filtre por cidade, tipo e preço — e simule financiamento, custo total e revenda antes de decidir.
         </p>
 
         <!-- Smart Search -->
@@ -24,51 +29,62 @@
           />
         </div>
 
-        <p v-if="mensagemBusca" class="mt-3 text-sm text-blue-100" role="status">{{ mensagemBusca }}</p>
+        <p v-if="mensagemBusca" class="mt-3 text-sm text-amber-200" role="status">{{ mensagemBusca }}</p>
 
-        <div class="mt-5">
-          <router-link to="/baixar-planilha"
-            class="inline-flex items-center gap-2 border border-white/40 hover:border-white text-white hover:bg-white/10 font-semibold px-5 py-2.5 rounded-lg transition-colors">
-            📥 Baixar planilha de imóveis por estado — grátis
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <router-link to="/mapa"
+            class="inline-flex items-center gap-2 bg-white text-brand-900 font-bold px-6 py-3 rounded-xl hover:bg-slate-100 transition-colors">
+            <AppIcon name="map" class="w-5 h-5" />
+            Explorar no mapa
+          </router-link>
+          <router-link to="/imoveis"
+            class="inline-flex items-center gap-2 border border-white/30 text-white hover:bg-white/10 font-semibold px-6 py-3 rounded-xl transition-colors">
+            <AppIcon name="search" class="w-5 h-5" />
+            Buscar imóveis
           </router-link>
         </div>
-      </div>
-    </section>
 
-    <!-- Indicadores -->
-    <section v-if="!loading" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative mb-8">
-      <div class="flex justify-center gap-6 sm:gap-10 text-center text-white">
-        <div class="stat-card">
-          <div class="text-2xl font-extrabold">{{ totalImoveis.toLocaleString('pt-BR') }}</div>
-          <div class="text-xs text-blue-200">imóveis monitorados</div>
+        <div class="mt-4">
+          <router-link to="/baixar-planilha"
+            class="inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-white font-medium transition-colors">
+            <AppIcon name="download" class="w-4 h-4" />
+            Baixar planilha por estado — grátis
+          </router-link>
         </div>
-        <div class="stat-card">
-          <div class="text-2xl font-extrabold">{{ ufs.length }}</div>
-          <div class="text-xs text-blue-200">estados cobertos</div>
-        </div>
-        <div class="stat-card">
-          <div class="text-2xl font-extrabold">{{ maiorDesconto }}%</div>
-          <div class="text-xs text-blue-200">maior desconto encontrado</div>
+
+        <div class="mt-10 flex justify-center">
+          <div class="stat-row">
+            <div>
+              <div class="text-2xl sm:text-3xl font-extrabold tabular-nums">{{ totalImoveis.toLocaleString('pt-BR') }}</div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 mt-1">imóveis monitorados</div>
+            </div>
+            <div>
+              <div class="text-2xl sm:text-3xl font-extrabold tabular-nums">{{ ufs.length }}</div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 mt-1">estados cobertos</div>
+            </div>
+            <div>
+              <div class="text-2xl sm:text-3xl font-extrabold tabular-nums">{{ maiorDesconto }}%</div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 mt-1">maior desconto</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- Seletor de Estado -->
-    <section v-reveal class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+    <section v-reveal class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative pt-12">
       <div class="uf-section">
         <!-- Decoração de fundo -->
-        <div class="uf-section-pattern"></div>
 
         <div class="relative z-10">
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
             <div>
-              <h2 class="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <span class="text-2xl">📍</span> Escolha onde procurar
-              </h2>
-              <p class="text-sm text-gray-500 mt-0.5">Selecione um estado e descubra as melhores oportunidades da CAIXA.</p>
+              <p class="eyebrow">Comece por aqui</p>
+              <h2 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1">Escolha onde procurar</h2>
+              <p class="text-sm text-gray-500 mt-1">Selecione um estado e descubra as oportunidades da CAIXA.</p>
             </div>
             <div class="relative w-full sm:w-64">
-              <input v-model="busca" type="text" placeholder="Buscar estado..." class="input-field pl-9" />
+              <input v-model="busca" type="text" placeholder="Buscar estado..." aria-label="Buscar estado" class="input-field pl-9" />
               <svg class="absolute left-3 top-3 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
               </svg>
@@ -87,7 +103,7 @@
               <span class="font-bold text-sm group-hover:text-brand-600 transition-colors"
                 :class="(manifestMap[uf] || 0) >= 1000 ? 'text-brand-600' : 'text-gray-700'">{{ uf }}</span>
               <span class="text-[10px] transition-colors"
-                :class="(manifestMap[uf] || 0) >= 1000 ? 'text-brand-400 font-medium' : 'text-gray-400 group-hover:text-brand-500'">
+                :class="(manifestMap[uf] || 0) >= 1000 ? 'text-brand-600 font-medium' : 'text-gray-400 group-hover:text-brand-500'">
                 {{ manifestMap[uf]?.toLocaleString('pt-BR') || '' }}
               </span>
               <span v-if="(manifestMap[uf] || 0) >= 3000" class="uf-hot-dot"></span>
@@ -110,24 +126,24 @@
 
     <!-- Info -->
     <section v-reveal="200" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-      <div class="grid sm:grid-cols-3 gap-8 text-center">
+      <div class="grid sm:grid-cols-3 gap-4 text-center">
         <div class="info-card">
-          <div class="icon-box bg-brand-50">
-            <span class="text-2xl">🏠</span>
+          <div class="icon-box bg-brand-50 text-brand-600">
+            <AppIcon name="home" class="w-6 h-6" />
           </div>
           <h3 class="font-semibold text-gray-900">Dados públicos</h3>
           <p class="text-sm text-gray-500 mt-1">Informações extraídas das listas oficiais da CAIXA</p>
         </div>
         <div class="info-card">
-          <div class="icon-box bg-success-50">
-            <span class="text-2xl">💰</span>
+          <div class="icon-box bg-emerald-50 text-emerald-600">
+            <AppIcon name="tag" class="w-6 h-6" />
           </div>
           <h3 class="font-semibold text-gray-900">Descontos reais</h3>
           <p class="text-sm text-gray-500 mt-1">Imóveis com até {{ maiorDesconto }}% abaixo do valor de avaliação</p>
         </div>
         <div class="info-card">
-          <div class="icon-box bg-blue-50">
-            <span class="text-2xl">🔍</span>
+          <div class="icon-box bg-slate-100 text-slate-600">
+            <AppIcon name="filter" class="w-6 h-6" />
           </div>
           <h3 class="font-semibold text-gray-900">Filtros avançados</h3>
           <p class="text-sm text-gray-500 mt-1">Busque por cidade, tipo, preço, desconto e mais</p>
@@ -139,30 +155,34 @@
     <section v-reveal="300" class="bg-gray-50 py-16">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center mb-10">
-          <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">Como comprar imóvel de leilão da CAIXA</h2>
-          <p class="mt-2 text-gray-500">Guia rápido para você entender o processo do início ao fim.</p>
+          <p class="eyebrow justify-center">Guia do comprador</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 mt-2">Como comprar imóvel da CAIXA</h2>
+          <p class="mt-2 text-gray-500">Do leilão ao registro: entenda o processo do início ao fim.</p>
         </div>
 
         <!-- Modalidades -->
-        <div class="grid sm:grid-cols-3 gap-5 mb-12">
-          <div class="bg-white rounded-xl p-5 border border-gray-200">
-            <h3 class="font-bold text-brand-600 mb-2">🏷️ Venda Direta Online</h3>
-            <p class="text-sm text-gray-600">Preço fixo pela CAIXA. O primeiro que formalizar leva. Processo mais rápido.</p>
+        <div class="grid sm:grid-cols-3 gap-4 mb-12">
+          <div class="bg-surface rounded-2xl p-5 border border-gray-200">
+            <p class="eyebrow mb-2">Preço fixo</p>
+            <h3 class="font-bold text-gray-900 mb-1.5">Venda Direta Online</h3>
+            <p class="text-sm text-gray-600">O primeiro que formalizar leva. Processo mais rápido.</p>
           </div>
-          <div class="bg-white rounded-xl p-5 border border-gray-200">
-            <h3 class="font-bold text-brand-600 mb-2">🏷️ Venda Online (Licitação)</h3>
-            <p class="text-sm text-gray-600">Leilão online. Propostas em envelope fechado, vence a maior acima do mínimo.</p>
+          <div class="bg-surface rounded-2xl p-5 border border-gray-200">
+            <p class="eyebrow mb-2">Leilão</p>
+            <h3 class="font-bold text-gray-900 mb-1.5">Venda Online</h3>
+            <p class="text-sm text-gray-600">Propostas em envelope fechado, vence a maior acima do mínimo.</p>
           </div>
-          <div class="bg-white rounded-xl p-5 border border-gray-200">
-            <h3 class="font-bold text-brand-600 mb-2">🏷️ Licitação Aberta</h3>
-            <p class="text-sm text-gray-600">Processo presencial/híbrido com edital público. Exige caução prévia.</p>
+          <div class="bg-surface rounded-2xl p-5 border border-gray-200">
+            <p class="eyebrow mb-2">Concorrência</p>
+            <h3 class="font-bold text-gray-900 mb-1.5">Licitação Aberta</h3>
+            <p class="text-sm text-gray-600">Edital público, com caução prévia e disputa aberta.</p>
           </div>
         </div>
 
         <!-- Passo a passo -->
-        <h3 class="text-xl font-bold text-gray-900 mb-6">📋 Passo a Passo</h3>
+        <h3 class="text-xl font-bold text-gray-900 mb-6">Passo a passo</h3>
         <div class="grid sm:grid-cols-2 gap-4 mb-12">
-          <div v-for="(step, i) in passos" :key="i" class="flex gap-3 items-start bg-white rounded-lg p-4 border border-gray-200">
+          <div v-for="(step, i) in passos" :key="i" class="flex gap-3 items-start bg-surface rounded-lg p-4 border border-gray-200">
             <div class="w-8 h-8 rounded-full bg-brand-500 text-white flex items-center justify-center font-bold text-sm shrink-0">{{ i + 1 }}</div>
             <div>
               <h4 class="font-semibold text-gray-900 text-sm">{{ step.title }}</h4>
@@ -172,26 +192,26 @@
         </div>
 
         <!-- Pagamento -->
-        <h3 class="text-xl font-bold text-gray-900 mb-6">💳 Condições de Pagamento</h3>
+        <h3 class="text-xl font-bold text-gray-900 mb-6">Condições de pagamento</h3>
         <div class="grid sm:grid-cols-3 gap-5 mb-12">
-          <div class="bg-white rounded-xl p-5 border-l-4 border-l-brand-500 border border-gray-200">
+          <div class="bg-surface rounded-xl p-5 border-l-4 border-l-brand-500 border border-gray-200">
             <h4 class="font-bold text-gray-900 mb-1">À Vista</h4>
             <p class="text-xs text-gray-600">Maiores descontos. Prazo após homologação varia no edital.</p>
           </div>
-          <div class="bg-white rounded-xl p-5 border-l-4 border-l-green-500 border border-gray-200">
+          <div class="bg-surface rounded-xl p-5 border-l-4 border-l-green-500 border border-gray-200">
             <h4 class="font-bold text-gray-900 mb-1">Financiamento CAIXA</h4>
             <p class="text-xs text-gray-600">Sujeito a análise de crédito. Taxas e prazos do SFH/SFI.</p>
           </div>
-          <div class="bg-white rounded-xl p-5 border-l-4 border-l-orange-500 border border-gray-200">
+          <div class="bg-surface rounded-xl p-5 border-l-4 border-l-orange-500 border border-gray-200">
             <h4 class="font-bold text-gray-900 mb-1">FGTS</h4>
             <p class="text-xs text-gray-600">Imóvel residencial, até teto SFH, sem outro imóvel na cidade.</p>
           </div>
         </div>
 
         <!-- FAQ resumido -->
-        <h3 class="text-xl font-bold text-gray-900 mb-6">❓ Perguntas Frequentes</h3>
+        <h3 class="text-xl font-bold text-gray-900 mb-6">Perguntas frequentes</h3>
         <div class="space-y-3 mb-8">
-          <details v-for="f in faq" :key="f.q" class="bg-white rounded-lg border border-gray-200 group">
+          <details v-for="f in faq" :key="f.q" class="bg-surface rounded-lg border border-gray-200 group">
             <summary class="p-4 cursor-pointer font-medium text-sm text-gray-900 hover:text-brand-500 list-none flex justify-between items-center">
               {{ f.q }}
               <span class="text-gray-400 group-open:rotate-180 transition-transform text-xs">▼</span>
@@ -202,14 +222,14 @@
 
         <!-- Link para guia de riscos -->
         <div class="text-center">
-          <router-link to="/guia" class="inline-flex items-center gap-2 text-sm font-medium text-brand-500 hover:text-brand-600 border border-brand-200 px-5 py-2.5 rounded-lg hover:bg-brand-50 transition-colors">
-            ⚠️ Ver guia completo de riscos em leilão →
+          <router-link to="/guia" class="inline-flex items-center gap-2 text-sm font-semibold text-brand-600 hover:text-brand-700 border border-brand-200 px-5 py-2.5 rounded-xl hover:bg-brand-50 transition-colors">
+            Ver guia completo de riscos em leilão
+            <AppIcon name="arrow-right" class="w-4 h-4" />
           </router-link>
         </div>
 
         <!-- Afiliado -->
         <div class="mt-10">
-          <AffiliateCourseCard variant="afterList" />
         </div>
       </div>
     </section>
@@ -223,7 +243,7 @@ import { useSeoHead, getHomeSeo } from '@/composables/useSeoHead'
 import { dataService } from '@/services/dataService'
 import { useCatalogoStore } from '@/stores/catalogo'
 import SmartSearchBar from '@/components/SmartSearchBar.vue'
-import AffiliateCourseCard from '@/components/AffiliateCourseCard.vue'
+import AppIcon from '@/components/AppIcon.vue'
 import { UF_NOMES } from '@/constants/uf'
 import { searchToQuery, type SmartSearchResult } from '@/composables/useSmartSearch'
 import { trackEvent } from '@/services/analytics'
@@ -253,7 +273,6 @@ async function selecionar(uf: string) {
 
 function onSmartSearch(result: SmartSearchResult, query: string) {
   trackEvent('imovue_search', {
-    search_term: query,
     search_description: result.descricao,
     search_uf: result.uf,
     search_city: result.filtros.cidade,

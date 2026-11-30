@@ -6,6 +6,12 @@ Cache local em tools/.geocode_cache.json para evitar re-requests.
 OTIMIZAÇÃO: Geocodifica por bairro+cidade (1 request por bairro) em vez de por endereço
 individual (1 request por imóvel). Reduz ~28k requests para ~3k.
 
+Etapa 0 · PR 4: cada registro recebe origem, instante e nível de precisão
+(`geoNivel`: bairro/cidade/desconhecido; `address` exige fonte que sustente
+essa precisão). Coordenadas legadas sem evidência continuam aproximadas.
+Falha de geocodificação nunca exclui o imóvel do catálogo nem altera
+preço/presença/disponibilidade. Ver `docs/DADOS.md`.
+
 Uso:
   python tools/geocode.py          # todas as UFs
   python tools/geocode.py SP       # apenas SP
@@ -13,11 +19,17 @@ Uso:
 """
 
 import json
+import math
 import os
 import sys
 import time
 import unicodedata
+from datetime import datetime, timezone
+
 import requests
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_summaries import build as build_resumo  # noqa: E402
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend", "public", "data")
 CACHE_FILE = os.path.join(os.path.dirname(__file__), ".geocode_cache.json")
@@ -27,6 +39,12 @@ USER_AGENT = "Imovue/1.0 (https://imovue.com.br)"
 
 # Nominatim rate limit: max 1 req/s
 NOMINATIM_DELAY = 1.1
+
+# Bairro precisa estar perto da sede do município (tabela IBGE): Nominatim
+# devolve homônimos de outra cidade/UF para bairros genéricos ("Centro",
+# "Cachoeira"...) e esse ponto errado envenena todo o grupo. Acima do limite,
+# o ponto é descartado e vale o fallback do centroide (nivel=cidade).
+MAX_BAIRRO_DIST_KM = 60.0
 
 UF_CODES = {
     '11': 'RO', '12': 'AC', '13': 'AM', '14': 'RR', '15': 'PA', '16': 'AP', '17': 'TO',
@@ -83,7 +101,17 @@ def cache_path_for(uf_filter: str | None) -> str:
 def load_cache(path: str) -> dict:
     if os.path.exists(path):
         with open(path) as f:
-            return json.load(f)
+            raw = json.load(f)
+        # Compatibilidade: cache legado guarda [lat, lng] ou null.
+        cache = {}
+        for key, value in raw.items():
+            if isinstance(value, (list, tuple)) and len(value) == 2:
+                lat, lng = value
+                if all(isinstance(v, (int, float)) and math.isfinite(v) for v in (lat, lng)):
+                    cache[key] = {"lat": lat, "lng": lng, "nivel": "bairro", "origem": "nominatim (cache legado)"}
+            elif isinstance(value, dict) and "lat" in value and "lng" in value:
+                cache[key] = value
+        return cache
     return {}
 
 
@@ -101,10 +129,35 @@ def geocode_bairro(bairro: str, cidade: str, uf: str) -> tuple[float, float] | N
         }, headers={'User-Agent': USER_AGENT}, timeout=10)
         if r.status_code == 200 and r.json():
             result = r.json()[0]
-            return float(result['lat']), float(result['lon'])
+            lat, lng = float(result['lat']), float(result['lon'])
+            if math.isfinite(lat) and math.isfinite(lng) and -90 <= lat <= 90 and -180 <= lng <= 180:
+                return lat, lng
     except Exception:
         pass
     return None
+
+
+def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """Distância geodésica pura (sem rede/serviço); usada pelo guard e pelo reparo."""
+    raio = 6371.0088
+    para_rad = math.pi / 180
+    d_lat = (lat2 - lat1) * para_rad
+    d_lng = (lng2 - lng1) * para_rad
+    seno = math.sin(d_lat / 2) ** 2 + math.cos(lat1 * para_rad) * math.cos(lat2 * para_rad) * math.sin(d_lng / 2) ** 2
+    return 2 * raio * math.asin(min(1.0, math.sqrt(seno)))
+
+
+def hit_compativel(lat: float, lng: float, cidade: str, uf: str, city_lookup: dict) -> bool:
+    """Ponto de bairro precisa estar a até MAX_BAIRRO_DIST_KM da sede do município.
+
+    Sem centroide de referência (região administrativa, grafia divergente),
+    o ponto é aceito para preservar o comportamento atual — nunca removemos
+    posição por falta de referência, só por contradição com ela.
+    """
+    centro = city_lookup.get(f"{normalizar(cidade)}|{uf}")
+    if centro is None:
+        return True
+    return haversine_km(lat, lng, centro[0], centro[1]) <= MAX_BAIRRO_DIST_KM
 
 
 def run():
@@ -130,7 +183,7 @@ def run():
     if uf_filter:
         ufs = [u for u in ufs if u == uf_filter]
 
-    stats = {'nominatim': 0, 'cache_hit': 0, 'fallback_city': 0, 'already_geocoded': 0, 'failed': 0, 'total': 0}
+    stats = {'nominatim': 0, 'cache_hit': 0, 'fallback_city': 0, 'already_geocoded': 0, 'failed': 0, 'total': 0, 'rejeitado_longe': 0}
     requests_made = 0
 
     for uf in ufs:
@@ -156,19 +209,28 @@ def run():
                 bairro_groups[key] = []
             bairro_groups[key].append(im)
 
+        agora = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
         # Geocodificar por bairro (não por endereço individual)
         for key, imoveis in bairro_groups.items():
             bairro, cidade, uf_code = key.split('|', 2)
             cache_key = key  # cache por bairro+cidade+uf
 
             coords = None
+            nivel = "desconhecido"
+            origem = "sem-coordenada"
 
-            # 1. Cache
-            if cache_key in cache:
-                coords = cache[cache_key]
+            # 1. Cache (com guard: entrada legada envenenada é ignorada e reconsultada)
+            hit = cache.get(cache_key)
+            if hit and hit_compativel(hit["lat"], hit["lng"], cidade, uf_code, city_lookup):
+                coords = (hit["lat"], hit["lng"])
+                nivel, origem = hit.get("nivel", "bairro"), hit.get("origem", "cache")
                 stats['cache_hit'] += len(imoveis)
             else:
-                # 2. Nominatim (por bairro)
+                if hit:
+                    stats['rejeitado_longe'] += len(imoveis)
+                    print(f"   ⚠️ cache rejeitado ({bairro or '—'}, {cidade}/{uf_code}): "
+                          f"ponto fora da cidade; reconsultando")
+                # 2. Nominatim (por bairro, com guard contra homônimo de outra cidade/UF)
                 if bairro:
                     coords = geocode_bairro(bairro, cidade, uf_code)
                     requests_made += 1
@@ -178,27 +240,39 @@ def run():
                         save_cache(cache, cache_file)
                         print(f"   ... {requests_made} requests feitos")
 
-                # Cachear resultado (positivo ou negativo)
-                cache[cache_key] = coords if coords else None
+                    if coords and not hit_compativel(coords[0], coords[1], cidade, uf_code, city_lookup):
+                        print(f"   ⚠️ Nominatim rejeitado ({bairro}, {cidade}/{uf_code}): "
+                              f"({coords[0]:.4f}, {coords[1]:.4f}) longe da sede; usando centroide")
+                        stats['rejeitado_longe'] += len(imoveis)
+                        coords = None
 
                 if coords:
+                    nivel, origem = "bairro", "nominatim"
+                    cache[cache_key] = {"lat": coords[0], "lng": coords[1], "nivel": nivel, "origem": origem}
                     stats['nominatim'] += len(imoveis)
                 else:
-                    # 3. Fallback: centroide cidade (IBGE)
+                    # 3. Fallback: centroide cidade (IBGE) — precisão de cidade, não de endereço.
                     city_key = f"{normalizar(cidade)}|{uf_code}"
                     if city_key in city_lookup:
                         coords = city_lookup[city_key]
+                        nivel, origem = "cidade", "ibge-municipios"
                         stats['fallback_city'] += len(imoveis)
                     else:
                         stats['failed'] += len(imoveis)
 
-            # Aplicar coordenadas a todos os imóveis do grupo
+            # Aplicar coordenadas a todos os imóveis do grupo. Falha nunca
+            # exclui o imóvel nem altera preço/presença/disponibilidade.
             if coords:
                 for im in imoveis:
                     im['lat'], im['lng'] = coords
+                    im['geoNivel'] = nivel
+                    im['geoOrigem'] = origem
+                    im['geoAtualizadoEm'] = agora
             else:
                 for im in imoveis:
                     im['lat'] = im['lng'] = None
+                    im['geoNivel'] = "desconhecido"
+                    im['geoOrigem'] = "sem-coordenada"
 
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
@@ -213,9 +287,14 @@ def run():
     print(f"   Nominatim (bairro):   {stats['nominatim']}")
     print(f"   Cache hit:            {stats['cache_hit']}")
     print(f"   Fallback (cidade):    {stats['fallback_city']}")
+    print(f"   Rejeitado (longe):    {stats['rejeitado_longe']}")
     print(f"   Sem coordenada:       {stats['failed']}")
     print(f"   Total:                {stats['total']}")
     print(f"   Requests Nominatim:   {requests_made}")
+
+    resumo = build_resumo(DATA_DIR)
+    print(f"📊 resumo-brasil.json atualizado: {resumo['total']} imóveis, "
+          f"{resumo['comLocalizacao']} com localização")
 
 
 if __name__ == "__main__":
